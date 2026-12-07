@@ -46,3 +46,11 @@ output/
 .qoder/
 .trae/
 smoke/
+
+# 2026-12-07：ai 工作分支只跟踪代码；本地资源/语料/工具目录不入库
+# （docs/ 报告约 20MB、data/ 语料约 395MB，仅保留在本地工作区；构建树由上面的 build-*/ 覆盖）
+docs/
+data/
+.codebuddy/
+.box-agent/
+.screenshots/
