@@ -1,23 +1,29 @@
 # Simple Reader
 
-一个简单的阅读器，支持 EPUB / MOBI / DjVu
+一个简单的阅读器，支持 EPUB / MOBI / DjVu / CHM / CBR / CBZ
 
+## 开发说明
+使用AI辅助开发（当贝AI，Kimi K2, DeepSeekV3/R1，问小白, DeepSeekV3.2），人工调试加优化功能，估计可能存在许多问题，暂时懒优化了
 
 ## 📌 功能
+- 分页模式（A4/Letter/自定义页型 + 20mm 边距，块边界吸附切页；菜单「设置→分页模式」切换，连续模式保留）
+- PDF 阅读（pdfium 动态加载，third_party/pdfium/pdfium.dll 随程序分发）
+- 阅读统计（设置→阅读统计：总时长/今日/连续天数/近 7 日柱状图/每本书 Top10）
+- 多语言界面（assets/lang/ 语言包，按系统语言自动加载）
+- TXT 大文件虚拟化（128KB 分块）、目录层级树（EPUB/MOBI/CHM）
 - EPUB 阅读器
-- MOBI 阅读器
-- DjVu 阅读器
-- Markdown
-- txt
-- html
-- xhtml
-- fb2
-- cbz
+- MOBI 阅读器（无压缩 / PalmDOC / HUFF-CDIC；真实目录；插图；CP1252/UTF-8；支持 .mobi/.azw/.azw3/.prc；DRM 文件除外）
+- MOBI/AZW3 完善（纯 KF8 独立支持；HUFF/CDIC 记录计数修复；CNCX 目录标题；kindle:flow 资源；图像懒加载）
+- CHM 帮助文档阅读器（.chm：ITSF v2/v3 容器；自研 LZX 解压；.hhc 目录；主题内图像/ CSS 服务；GBK/UTF-8 编码自动转换；主题间跳转）
+- CBR 漫画阅读器（.cbr：RAR4/RAR5 容器解析；store 直通；LZSS/PPMd 压缩解包；solid 顺序链；加密条目明确拒绝）
+- CBZ 漫画阅读器
+- DjVu 阅读器（文本层渲染、元数据、多页；纯扫描页显示占位图，JB2/IW44 图像解码暂未支持）
 - 可指定字体、调整字体大小、行高、页面宽度和页面缩放
 - 支持SVG渲染
 - 支持MathML渲染（有点慢）
 - 点击预览（点击图片弹出窗口查看大图， 右键取消）
 - 悬浮预览（鼠标悬停某些页内跳转链接时，弹出窗口预览）
+- 性能优化（滚动动画 60fps、EPUB 资源缓存 LRU 零拷贝、字数统计移至加载线程、章节拼接内存预留）
 
 
 ## ⌨️ 快捷键
@@ -97,21 +103,6 @@ See [LICENSE](LICENSE) for details.
 
 Third-party library licenses are listed in [NOTICE](NOTICE).
 
-## 开发说明
-使用AI辅助开发（偶尔人工改代码）:
-- 当贝AI
-- Kimi K2
-- DeepSeekV3/R1
-- 问小白
-- DeepSeekV3.2
-- Qwen4-Max-Preview
-- ChatGPT
-- GLM-5.3
-- GLM-5.3-Flash
-- GLM-5.3-FlashX
-- ZCode
-- SCNet
+*最后更新时间: 2026-11-18*
 
-
-
-*最后更新时间: 2026-11-17*
+> 本次更新：新增 CHM 与 CBR 支持，完善 MOBI/AZW3（纯 KF8）支持，性能与结构优化，详见 [优化说明.md](优化说明.md)。

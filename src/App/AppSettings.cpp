@@ -1,0 +1,642 @@
+#include "AppSettings.h"
+#include "UiStateStore.h"   // C3：tabs/toc_state 迁出 TOML，落 State.db + GC
+
+// 全局设置持久化：TOML（toml++ v3.4.0 单头，third_party/tomlpp/toml.hpp）。
+// 结构沿用原 INI 的 section/键名（view/comic/typography/window/theme/statusbar）。
+// TOML 为唯一配置源；旧 settings.ini 自动迁移链路已退役（legacy INI 引擎移除）。
+// B7：平台守卫 / 宽路径收敛到 plat 适配层。
+
+#include "../Platform/Platform.h"
+#include <toml.hpp>
+
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <cctype>
+#include <sstream>
+#include <vector>
+#include <exception>
+#include <filesystem>
+#include <system_error>
+
+namespace fs = std::filesystem;
+
+namespace {
+
+    // C3：State.db 行格式（字段转义，避免路径中的制表/换行破坏分隔）。
+    std::string esc_field(const std::string& s)
+    {
+        std::string o;
+        o.reserve(s.size());
+        for (char c : s) {
+            switch (c) {
+            case '\\': o += "\\\\"; break;
+            case '\n': o += "\\n"; break;
+            case '\r': o += "\\r"; break;
+            case '\t': o += "\\t"; break;
+            default: o += c;
+            }
+        }
+        return o;
+    }
+
+    std::string unesc_field(const std::string& s)
+    {
+        std::string o;
+        o.reserve(s.size());
+        for (size_t i = 0; i < s.size(); ++i) {
+            if (s[i] != '\\' || i + 1 >= s.size()) {
+                o += s[i];
+                continue;
+            }
+            const char n = s[++i];
+            if (n == 'n') o += '\n';
+            else if (n == 'r') o += '\r';
+            else if (n == 't') o += '\t';
+            else o += n;
+        }
+        return o;
+    }
+
+    std::vector<std::string> split_lines(const std::string& s)
+    {
+        std::vector<std::string> lines;
+        size_t pos = 0;
+        while (pos <= s.size()) {
+            const size_t nl = s.find('\n', pos);
+            lines.push_back(s.substr(pos, nl == std::string::npos ? std::string::npos
+                                                                  : nl - pos));
+            if (nl == std::string::npos) break;
+            pos = nl + 1;
+        }
+        return lines;
+    }
+
+    // 每行：path \t spine \t offset_ratio \t last_active_us
+    std::string serialize_tabs(const std::vector<TabSession>& tabs)
+    {
+        std::string out;
+        for (const auto& ts : tabs) {
+            if (ts.book_path.empty()) continue;
+            char ratio[32] = {};
+            std::snprintf(ratio, sizeof(ratio), "%.9g",
+                          static_cast<double>(ts.offset_ratio));
+            out += esc_field(ts.book_path);
+            out += '\t';
+            out += std::to_string(ts.spine_id);
+            out += '\t';
+            out += ratio;
+            out += '\t';
+            out += std::to_string(ts.last_active_us);
+            out += '\n';
+        }
+        return out;
+    }
+
+    bool parse_tabs(const std::string& text, std::vector<TabSession>& out)
+    {
+        std::vector<TabSession> tabs;
+        for (const auto& line : split_lines(text)) {
+            if (line.empty()) continue;
+            const size_t p1 = line.find('\t');
+            if (p1 == std::string::npos) return false;
+            const size_t p2 = line.find('\t', p1 + 1);
+            if (p2 == std::string::npos) return false;
+            const size_t p3 = line.find('\t', p2 + 1);
+            if (p3 == std::string::npos) return false;
+            TabSession ts;
+            ts.book_path = unesc_field(line.substr(0, p1));
+            ts.spine_id = std::atoi(line.substr(p1 + 1, p2 - p1 - 1).c_str());
+            ts.offset_ratio = static_cast<float>(
+                std::atof(line.substr(p2 + 1, p3 - p2 - 1).c_str()));
+            ts.last_active_us = std::strtoll(line.substr(p3 + 1).c_str(), nullptr, 10);
+            if (!ts.book_path.empty()) tabs.push_back(std::move(ts));
+        }
+        out = std::move(tabs);
+        return true;
+    }
+
+    std::string serialize_ids(const std::vector<std::string>& ids)
+    {
+        std::string out;
+        for (const auto& id : ids) {
+            if (id.empty()) continue;
+            out += esc_field(id);
+            out += '\n';
+        }
+        return out;
+    }
+
+    std::vector<std::string> parse_ids(const std::string& text)
+    {
+        std::vector<std::string> ids;
+        for (const auto& line : split_lines(text))
+            if (!line.empty()) ids.push_back(unesc_field(line));
+        return ids;
+    }
+
+    // 配置目录 UTF-8（plat 后端：SR_SETTINGS_DIR > APPDATA/XDG/HOME）
+    std::string settings_dir8()
+    {
+        return plat::config_dir();
+    }
+
+    bool read_file(const std::string& path8, std::string& out)
+    {
+        FILE* f = plat::fopen_utf8(path8, "rb");
+        if (!f) return false;
+        char buf[4096];
+        size_t n = 0;
+        while ((n = std::fread(buf, 1, sizeof(buf), f)) > 0) out.append(buf, n);
+        std::fclose(f);
+        return true;
+    }
+
+    bool write_file(const std::string& path8, const std::string& data)
+    {
+        // 原子写：先落 .tmp 再 rename 覆盖，写一半崩溃不损坏 settings.toml
+        const std::string tmp = path8 + ".tmp";
+        FILE* f = plat::fopen_utf8(tmp.c_str(), "wb");
+        if (!f) return false;
+        const bool ok = std::fwrite(data.data(), 1, data.size(), f) == data.size();
+        std::fclose(f);
+        std::error_code ec;
+        if (ok) std::filesystem::rename(plat::fs_path_from_utf8(tmp), plat::fs_path_from_utf8(path8), ec);
+        if (ec) {
+            std::error_code rm_ec;
+            std::filesystem::remove(plat::fs_path_from_utf8(tmp), rm_ec);
+            return false;
+        }
+        return ok;
+    }
+
+    // [statusbar] 键集：与 Constants.h kStatusItems 的 ini_key 一致（ASCII）
+    const char* const kStatusKeys[] = {
+        "page", "info", "progress", "current", "time", "font_name", "font_size",
+        "line_height", "doc_width", "zoom", "format", "encoding", "frame_rate", "hover_text" };
+
+    // background = "r,g,b" 字符串解析；夜间模式下沿用深色（与原逻辑一致）
+    void apply_background(AppSettings& s, const std::string& bg)
+    {
+        int r = 0, g = 0, b = 0;
+        char c1 = 0, c2 = 0;
+        std::istringstream iss(bg);
+        if ((iss >> r >> c1 >> g >> c2 >> b) && c1 == ',' && c2 == ',' && s.night_mode == 0)
+            s.background_color = Color4F{ r / 255.0f, g / 255.0f, b / 255.0f, 1.0f };
+    }
+
+    // ---- TOML 引擎：全量建表 / 类型化读取 ----
+    // toml++ v3.4.0 的 node_view 不支持直接 = 赋值；用 table::insert_or_assign 显式建键。
+
+    toml::table build_doc(const AppSettings& s)
+    {
+        toml::table doc;
+
+        toml::table view;
+        view.insert_or_assign("night_mode", s.night_mode ? 1 : 0);
+        view.insert_or_assign("page_mode", s.page_mode);
+        view.insert_or_assign("width_mode", s.width_mode);
+        view.insert_or_assign("ui_lang", s.ui_lang);
+        view.insert_or_assign("page_preset", s.page_preset);
+        view.insert_or_assign("enable_css", s.enableCSS ? 1 : 0);
+        view.insert_or_assign("enable_js", s.enableJS ? 1 : 0);
+        view.insert_or_assign("math_render", s.math_render);
+        view.insert_or_assign("enable_epub_fonts", s.enableEPUBFonts ? 1 : 0);
+        view.insert_or_assign("enable_global_css", s.enableGlobalCSS ? 1 : 0);
+        view.insert_or_assign("enable_scroll_animation", s.enableScrollAnimation ? 1 : 0);
+        view.insert_or_assign("enable_hover_preview", s.enableHoverPreview ? 1 : 0);
+        view.insert_or_assign("tooltip_ctrl_hover", s.tooltipCtrlHover ? 1 : 0);
+        view.insert_or_assign("enable_click_preview", s.enableClickPreview ? 1 : 0);
+        view.insert_or_assign("enable_custom_font", s.enableCustomFont ? 1 : 0);
+        view.insert_or_assign("enable_font_realtime_preview", s.enableFontRealtimePreview ? 1 : 0);
+        view.insert_or_assign("display_toc", s.displayTOC ? 1 : 0);
+        view.insert_or_assign("display_statusbar", s.displayStatusBar ? 1 : 0);
+        view.insert_or_assign("display_menubar", s.displayMenuBar ? 1 : 0);
+        view.insert_or_assign("display_scrollbar", s.displayScrollBar ? 1 : 0);
+        view.insert_or_assign("display_frame_rate", s.displayFrameRate ? 1 : 0);
+        view.insert_or_assign("autoscroll_px", s.autoscroll_px);
+        doc.insert_or_assign("view", std::move(view));
+
+        toml::table comic;
+        comic.insert_or_assign("rtl", s.comic_rtl ? 1 : 0);
+        comic.insert_or_assign("fit_width", s.comic_fit_width ? 1 : 0);
+        doc.insert_or_assign("comic", std::move(comic));
+
+        toml::table typ;
+        typ.insert_or_assign("font_size", s.font_size);
+        typ.insert_or_assign("line_height_x100", static_cast<int>(s.line_height * 100.0f + 0.5f));
+        typ.insert_or_assign("document_width", s.document_width);
+        typ.insert_or_assign("page_w_mm", s.page_w_mm);
+        typ.insert_or_assign("page_h_mm", s.page_h_mm);
+        typ.insert_or_assign("page_margin_mm", s.page_margin_mm);
+        typ.insert_or_assign("tooltip_width", s.tooltip_width);
+        typ.insert_or_assign("font_name", s.font_name);
+        {
+            std::ostringstream bg;
+            bg << static_cast<int>(s.background_color.r * 255.0f + 0.5f) << ','
+               << static_cast<int>(s.background_color.g * 255.0f + 0.5f) << ','
+               << static_cast<int>(s.background_color.b * 255.0f + 0.5f);
+            typ.insert_or_assign("background", bg.str());
+        }
+        typ.insert_or_assign("para_spacing_px", s.paragraph_spacing_px);
+        typ.insert_or_assign("indent_em_x100", static_cast<int>(s.first_line_indent_em * 100.0f + 0.5f));
+        typ.insert_or_assign("justify", s.text_align_justify ? 1 : 0);
+        typ.insert_or_assign("body_font_override", s.body_font_override ? 1 : 0);
+        typ.insert_or_assign("body_font_family_override", s.body_font_family_override ? 1 : 0);
+        doc.insert_or_assign("typography", std::move(typ));
+
+        // N3：自定义背景图（[background] 段；与 [typography] background 纯色键并存不冲突）
+        toml::table background;
+        background.insert_or_assign("image_path", s.bg_image_path);
+        background.insert_or_assign("mode", s.bg_image_mode);
+        background.insert_or_assign("dim_x100", static_cast<int>(s.bg_image_dim * 100.0f + 0.5f));
+        doc.insert_or_assign("background", std::move(background));
+
+        toml::table window;
+        window.insert_or_assign("x", s.win_x);
+        window.insert_or_assign("y", s.win_y);
+        window.insert_or_assign("w", s.win_w);
+        window.insert_or_assign("h", s.win_h);
+        window.insert_or_assign("maximized", s.win_maximized ? 1 : 0);
+        doc.insert_or_assign("window", std::move(window));
+
+        toml::table theme;
+        theme.insert_or_assign("theme_id", s.theme_id);
+        // F7：主题模式 + 自定义三色（hex 字符串，空=未设置）。
+        theme.insert_or_assign("mode", s.theme_mode);
+        theme.insert_or_assign("custom_bg", s.custom_bg);
+        theme.insert_or_assign("custom_fg", s.custom_fg);
+        theme.insert_or_assign("custom_accent", s.custom_accent);
+        doc.insert_or_assign("theme", std::move(theme));
+
+        // F14：阅读目标（秒；0=关闭）
+        toml::table goals;
+        goals.insert_or_assign("daily_sec", s.goal_daily_sec);
+        goals.insert_or_assign("weekly_sec", s.goal_weekly_sec);
+        doc.insert_or_assign("goals", std::move(goals));
+
+        // F12：最近打开 MRU（最近在前；去重保序）。
+        toml::array mruArray;
+        for (const auto& p : s.mru) mruArray.emplace_back(p);
+        doc.insert_or_assign("mru", std::move(mruArray));
+
+        toml::table statusbar;
+        for (const char* k : kStatusKeys) {
+            const auto it = s.statusbar_items.find(k);
+            statusbar.insert_or_assign(k, (it == s.statusbar_items.end() || it->second != 0) ? 1 : 0);
+        }
+        doc.insert_or_assign("statusbar", std::move(statusbar));
+
+        // C3：[tabs]/[toc_state] 不再写入 TOML（迁 State.db；旧键在下次保存时消失）。
+
+        // E4：[keys] 快捷键自定义（用户改动必须回写，否则 save_global 抹掉）
+        toml::table keysTable;
+        for (const auto& [k, v] : s.keys)
+            keysTable.insert_or_assign(k, v);
+        doc.insert_or_assign("keys", std::move(keysTable));
+
+        // B3：[session] 会话恢复开关（退出快照在 State.db，此处仅控制启动是否恢复）
+        toml::table session;
+        session.insert_or_assign("restore_last_tabs", s.restore_last_tabs ? 1 : 0);
+        doc.insert_or_assign("session", std::move(session));
+
+        // P5：[storage] 自定义数据保存位置（空串 = 默认文档目录下 appName/data）
+        toml::table storage;
+        storage.insert_or_assign("data_dir", s.data_dir);
+        doc.insert_or_assign("storage", std::move(storage));
+
+        // 启动自动续读总开关 + P1 默认阅读模式初始值（[general]）
+        toml::table general;
+        general.insert_or_assign("remember_last_file", s.remember_last_file ? 1 : 0);
+        general.insert_or_assign("default_layout_mode", std::clamp(s.default_layout_mode, 0, 3));
+        general.insert_or_assign("default_continuous", s.default_continuous ? 1 : 0);
+        doc.insert_or_assign("general", std::move(general));
+
+        // E1：[reading_view] 阅读视图三模式（与 Render 层 ReadingViewPrefs 同节同键）
+        toml::table rview;
+        rview.insert_or_assign("layout_mode", std::clamp(s.reading_layout_mode, 0, 3));
+        rview.insert_or_assign("two_page", s.reading_two_page ? 1 : 0);
+        rview.insert_or_assign("vertical", s.reading_vertical ? 1 : 0);
+        rview.insert_or_assign("fxl_dual", s.reading_fxl_dual ? 1 : 0);
+        rview.insert_or_assign("continuous", s.reading_continuous ? 1 : 0);
+        doc.insert_or_assign("reading_view", std::move(rview));
+
+        return doc;
+    }
+
+    void apply_doc(AppSettings& s, const toml::table& doc)
+    {
+        const auto view = doc["view"];
+        s.night_mode = view["night_mode"].value_or<int>(0);
+        s.page_mode = view["page_mode"].value_or<int>(0);
+        s.width_mode = view["width_mode"].value_or<int>(1);
+        s.ui_lang = view["ui_lang"].value_or<int>(0);
+        s.page_preset = view["page_preset"].value_or<int>(0);
+        s.enableCSS                 = view["enable_css"].value_or<int>(1) != 0;
+        s.enableJS                  = view["enable_js"].value_or<int>(0) != 0;
+        s.math_render                = view["math_render"].value_or<std::string>("static");
+        s.enableEPUBFonts           = view["enable_epub_fonts"].value_or<int>(1) != 0;
+        s.enableGlobalCSS           = view["enable_global_css"].value_or<int>(1) != 0;
+        s.enableScrollAnimation     = view["enable_scroll_animation"].value_or<int>(0) != 0;
+        s.enableHoverPreview        = view["enable_hover_preview"].value_or<int>(1) != 0;
+        s.tooltipCtrlHover          = view["tooltip_ctrl_hover"].value_or<int>(1) != 0;
+        s.enableClickPreview        = view["enable_click_preview"].value_or<int>(1) != 0;
+        s.enableCustomFont          = view["enable_custom_font"].value_or<int>(0) != 0;
+        s.enableFontRealtimePreview = view["enable_font_realtime_preview"].value_or<int>(1) != 0;
+        s.displayTOC                = view["display_toc"].value_or<int>(1) != 0;
+        s.displayStatusBar          = view["display_statusbar"].value_or<int>(1) != 0;
+        s.displayMenuBar            = view["display_menubar"].value_or<int>(1) != 0;
+        s.displayScrollBar          = view["display_scrollbar"].value_or<int>(1) != 0;
+        s.displayFrameRate          = view["display_frame_rate"].value_or<int>(1) != 0;
+        s.autoscroll_px             = view["autoscroll_px"].value_or<int>(0);
+        if (s.night_mode) {
+            s.background_color = Color4F{ 0.118f, 0.118f, 0.118f, 1.0f };
+        }
+
+        const auto comic = doc["comic"];
+        s.comic_rtl = comic["rtl"].value_or<int>(0) != 0;
+        s.comic_fit_width = comic["fit_width"].value_or<int>(1) != 0;
+
+        const auto typ = doc["typography"];
+        s.font_size      = std::clamp(typ["font_size"].value_or<int>(16), 8, 72);
+        s.line_height    = std::clamp(typ["line_height_x100"].value_or<int>(150) / 100.0f, 1.0f, 3.0f);
+        s.document_width = std::clamp(typ["document_width"].value_or<int>(600), 300, 2000);
+        s.page_w_mm      = std::max(10, typ["page_w_mm"].value_or<int>(210));
+        s.page_h_mm      = std::max(10, typ["page_h_mm"].value_or<int>(297));
+        s.page_margin_mm = std::max(10, typ["page_margin_mm"].value_or<int>(20));
+        s.tooltip_width  = typ["tooltip_width"].value_or<int>(500);
+        s.font_name      = typ["font_name"].value_or<std::string>("Georgia");
+        apply_background(s, typ["background"].value_or<std::string>(""));
+        s.paragraph_spacing_px  = typ["para_spacing_px"].value_or<int>(0);
+        s.first_line_indent_em  = typ["indent_em_x100"].value_or<int>(0) / 100.0f;
+        s.text_align_justify    = typ["justify"].value_or<int>(0) != 0;
+        s.body_font_override        = typ["body_font_override"].value_or<int>(0) != 0;
+        s.body_font_family_override = typ["body_font_family_override"].value_or<int>(0) != 0;
+
+        // N3：自定义背景图（模式钳制 0..2；压暗系数 0..100%；空路径 = 无图）
+        const auto bg = doc["background"];
+        s.bg_image_path = bg["image_path"].value_or<std::string>("");
+        s.bg_image_mode = std::clamp(bg["mode"].value_or<int>(0), 0, 2);
+        s.bg_image_dim = std::clamp(bg["dim_x100"].value_or<int>(60), 0, 100) / 100.0f;
+
+        const auto window = doc["window"];
+        s.win_x = window["x"].value_or<int>(-1);
+        s.win_y = window["y"].value_or<int>(-1);
+        s.win_w = window["w"].value_or<int>(-1);
+        s.win_h = window["h"].value_or<int>(-1);
+        s.win_maximized = window["maximized"].value_or<int>(0) != 0;
+
+        const auto theme = doc["theme"];
+        s.theme_id = theme["theme_id"].value_or<int>(-1);
+        if (s.theme_id < 0) s.theme_id = (s.night_mode ? 2 : 0);
+        // F7：主题模式（0 手动 / 1 跟随系统 / 2 自定义）与自定义三色。
+        s.theme_mode = std::clamp(theme["mode"].value_or<int>(0), 0, 2);
+        s.custom_bg = theme["custom_bg"].value_or<std::string>("");
+        s.custom_fg = theme["custom_fg"].value_or<std::string>("");
+        s.custom_accent = theme["custom_accent"].value_or<std::string>("");
+
+        // F14：阅读目标（缺省 0 = 关闭；钳制非负）
+        const auto goals = doc["goals"];
+        s.goal_daily_sec = std::max(0, goals["daily_sec"].value_or<int>(0));
+        s.goal_weekly_sec = std::max(0, goals["weekly_sec"].value_or<int>(0));
+
+        // F12：MRU 数组（去空、保序；容量在 mru_store 层裁剪）。
+        s.mru.clear();
+        if (const auto* arr = doc["mru"].as_array())
+            for (const auto& e : *arr) {
+                if (auto v = e.value<std::string>(); v && !v->empty()) s.mru.push_back(*v);
+            }
+
+        const auto statusbar = doc["statusbar"];
+        s.statusbar_items.clear();
+        for (const char* k : kStatusKeys)
+            s.statusbar_items[k] = statusbar[k].value_or<int>(1) ? 1 : 0;
+
+        // S-1 阶段 1：[tabs] 数组 of table → TabSession 集合
+        s.tabs.clear();
+        if (const auto* tabs = doc["tabs"].as_array())
+        {
+            for (const auto& entry : *tabs)
+            {
+                if (const auto* t = entry.as_table())
+                {
+                    TabSession ts;
+                    ts.book_path = (*t)["path"].value_or(std::string(""));
+                    ts.spine_id = (*t)["spine"].value_or<int>(0);
+                    ts.offset_ratio = static_cast<float>((*t)["offset_ratio"].value_or<double>(0.0));
+                    ts.last_active_us = (*t)["last_active_us"].value_or<int64_t>(0);
+                    if (!ts.book_path.empty()) s.tabs.push_back(std::move(ts));
+                }
+            }
+        }
+
+        // E4：[keys] 快捷键自定义（动作名 → 手势串；空串=禁用该项）
+        s.keys.clear();
+        if (const auto* kv = doc["keys"].as_table())
+        {
+            for (const auto& [k, v] : *kv)
+            {
+                auto sv = v.value<std::string>();
+                if (sv) s.keys[std::string(k.str())] = *sv;
+            }
+        }
+
+        // A2：[toc_state] 按书目录展开节点（键=书路径哈希串，值=id 数组）
+        s.toc_state.clear();
+        if (const auto* kv = doc["toc_state"].as_table())
+        {
+            for (const auto& [k, v] : *kv)
+            {
+                if (const auto* arr = v.as_array()) {
+                    std::vector<std::string> ids;
+                    for (const auto& e : *arr)
+                        if (auto sv = e.value<std::string>(); sv && !sv->empty())
+                            ids.push_back(*sv);
+                    s.toc_state[std::string(k.str())] = std::move(ids);
+                }
+            }
+        }
+
+        // B3：[session] 会话恢复开关（缺省 0 = 不恢复上次标签）
+        const auto session = doc["session"];
+        s.restore_last_tabs = session["restore_last_tabs"].value_or<int>(0) != 0;
+
+        // P5：[storage] 自定义数据保存位置（缺省空串 = 默认目录）
+        const auto storage = doc["storage"];
+        s.data_dir = storage["data_dir"].value_or<std::string>("");
+
+        // 启动自动续读总开关（缺省开）
+        const auto general = doc["general"];
+        s.remember_last_file = general["remember_last_file"].value_or<int>(1) != 0;
+
+        // P1：默认阅读模式初始值来源。先写入镜像，随后显式 [reading_view] 键覆盖；
+        // 已有用户的选择保持原样，新装/缺键用户得到这里的默认值。
+        s.default_layout_mode = std::clamp(general["default_layout_mode"].value_or<int>(0), 0, 3);
+        s.default_continuous = general["default_continuous"].value_or<int>(0) != 0;
+        s.reading_layout_mode = s.default_layout_mode;
+        s.reading_continuous = s.default_continuous;
+        s.reading_two_page = (s.reading_layout_mode != 0);   // A2 镜像同步
+
+        // E1：[reading_view] 阅读视图三模式（缺省 双页/竖排关、FXL 联动开）
+        const auto rview = doc["reading_view"];
+        const bool explicitTwoPage = rview["two_page"].as_integer() != nullptr;
+        if (auto tv = rview["two_page"].as_integer())
+            s.reading_two_page = tv->get() != 0;
+        s.reading_vertical = rview["vertical"].value_or<int>(0) != 0;
+        s.reading_fxl_dual = rview["fxl_dual"].value_or<int>(1) != 0;
+        if (auto lm = rview["layout_mode"].as_integer())
+            s.reading_layout_mode = std::clamp(static_cast<int>(lm->get()), 0, 3);
+        // 分页设计 B：continuous 键缺失（旧文件）不改写镜像，权威归并在
+        // ReadingViewPrefs::load 的 A2 分支（由 [view] page_mode 派生）。
+        if (auto cv = rview["continuous"].as_integer())
+            s.reading_continuous = cv->get() != 0;
+        // layout_mode 键缺失（旧文件）时不改写镜像：权威归并在 ReadingViewPrefs::load
+        // 的 legacy 分支（A2 §3.1），避免两处口径不一致。
+        // A2 镜像：无显式 two_page 键时由最终 layout_mode 派生，防 save_global 写回矛盾值。
+        if (!explicitTwoPage) s.reading_two_page = (s.reading_layout_mode != 0);
+    }
+
+} // anonymous namespace
+
+void AppSettings::load_global()
+{
+    const std::string dir8 = settings_dir8();
+    std::error_code ec;
+    fs::create_directories(plat::fs_path_from_utf8(dir8), ec);
+    const std::string toml_file8 = dir8 + "settings.toml";
+
+    toml::table doc;
+    bool have_doc = false;
+
+    // TOML 为唯一配置源；旧 settings.ini 不再自动迁移（legacy INI 链路已退役）。
+    std::string text;
+    if (fs::exists(plat::fs_path_from_utf8(toml_file8)) && read_file(toml_file8, text)) {
+        try {
+            doc = toml::parse(text);
+            have_doc = true;
+        }
+        catch (const std::exception&) {
+            // 配置损坏：保留字段默认值，不覆盖文件（便于人工修复）
+        }
+    }
+
+    apply_doc(*this, doc);
+
+    // C3：State.db 为 tabs/toc_state 权威；TOML 旧键仅作一次性迁移源。
+    auto& store = ui_portable::UiStateStore::get();
+    std::string tabsText;
+    if (store.get("tabs", tabsText)) {
+        std::vector<TabSession> loaded;
+        if (parse_tabs(tabsText, loaded)) tabs = std::move(loaded);
+    } else if (!tabs.empty()) {
+        store.put("tabs", serialize_tabs(tabs));
+    }
+    std::map<std::string, std::vector<std::string>> tocFromDb;
+    store.for_each_prefix("toc/", [&](const std::string& key, const std::string& val) {
+        tocFromDb[key.substr(4)] = parse_ids(val);
+    });
+    if (!tocFromDb.empty()) {
+        toc_state = std::move(tocFromDb);
+    } else if (!toc_state.empty()) {
+        for (const auto& [k, ids] : toc_state)
+            store.put("toc/" + k, serialize_ids(ids));
+    }
+}
+
+void AppSettings::save_global()
+{
+    const std::string dir8 = settings_dir8();
+    std::error_code ec;
+    fs::create_directories(plat::fs_path_from_utf8(dir8), ec);
+
+    const toml::table doc = build_doc(*this);
+    std::ostringstream oss;
+    oss << toml::default_formatter(doc);
+    write_file(dir8 + "settings.toml", oss.str());
+
+    // C3：状态写 State.db；toc_state 只保留最新 64 本（与宿主内存上限一致）。
+    auto& store = ui_portable::UiStateStore::get();
+    store.put("tabs", serialize_tabs(tabs));
+    for (const auto& [k, ids] : toc_state)
+        store.put("toc/" + k, serialize_ids(ids));
+    store.prune_prefix("toc/", 64);
+}
+
+void AppSettings::mergeLegacySettings(const LegacySettingsV1& legacy)
+{
+    const std::string dir8 = settings_dir8();
+    std::error_code ec;
+    fs::create_directories(plat::fs_path_from_utf8(dir8), ec);
+    const std::string toml_file8 = dir8 + "settings.toml";
+
+    toml::table doc;
+    std::string text;
+    if (fs::exists(plat::fs_path_from_utf8(toml_file8), ec) && read_file(toml_file8, text)) {
+        try {
+            doc = toml::parse(text);
+        }
+        catch (const std::exception&) {
+            doc = toml::table{};   // 配置损坏：不覆盖文件，仅按缺省并入
+        }
+    }
+
+    // 九开关映射：TOML 键 → 旧库值 → 当前 g_cfg 字段。
+    struct Entry { const char* key; bool legacy; bool* dst; };
+    const Entry entries[] = {
+        {"enable_epub_fonts",            legacy.enableEPUBFonts,            &enableEPUBFonts},
+        {"enable_scroll_animation",      legacy.enableScrollAnimation,      &enableScrollAnimation},
+        {"enable_hover_preview",         legacy.enableHoverPreview,         &enableHoverPreview},
+        {"enable_click_preview",         legacy.enableClickPreview,         &enableClickPreview},
+        {"enable_font_realtime_preview", legacy.enableFontRealtimePreview, &enableFontRealtimePreview},
+        {"display_toc",                  legacy.displayTOC,                 &displayTOC},
+        {"display_statusbar",            legacy.displayStatusBar,           &displayStatusBar},
+        {"display_scrollbar",            legacy.displayScrollBar,           &displayScrollBar},
+        {"display_frame_rate",           legacy.displayFrameRate,           &displayFrameRate},
+    };
+
+    const toml::table* view = doc["view"].as_table();
+    for (const auto& e : entries) {
+        // TOML 已显式记录该键 → 保留现有 g_cfg 值与文件值，不覆盖。
+        if (view && view->contains(e.key)) continue;
+        *e.dst = e.legacy;
+    }
+    save_global();   // 从 g_cfg 全量重建落盘（其余段不丢）
+}
+
+// ---- P5.2：统一数据根（单点解析；优先级与消费方见 AppSettings.h 声明处） ----
+std::string effective_data_dir(const AppSettings& s, bool* fellBack)
+{
+    if (fellBack) *fellBack = false;
+
+    // 1) 测试/便携钩子：SR_SETTINGS_DIR 最高优先（沙盒隔离与钩子文件语义不变）
+    const std::string env = plat::get_env("SR_SETTINGS_DIR");
+    if (!env.empty()) {
+        std::string d = env;
+        while (!d.empty() && (d.back() == '/' || d.back() == '\\')) d.pop_back();
+        return d.empty() ? std::string() : d + "/";
+    }
+
+    // 2) 用户自定义 [storage] data_dir：建目录 + 写探测；失败置 fellBack 回退默认
+    if (!s.data_dir.empty()) {
+        std::string d = s.data_dir;
+        while (!d.empty() && (d.back() == '/' || d.back() == '\\')) d.pop_back();
+        std::error_code ec;
+        std::filesystem::create_directories(plat::fs_path_from_utf8(d), ec);
+        const std::string probe = d + "/.sr_write_probe";
+        FILE* f = plat::fopen_utf8(probe, "wb");
+        if (f) {
+            std::fclose(f);
+            std::error_code rmc;
+            std::filesystem::remove(plat::fs_path_from_utf8(probe), rmc);
+        }
+        if (!ec && f) {
+            if (!d.empty() && d.back() != '/') d += "/";
+            return d;
+        }
+        if (fellBack) *fellBack = true;
+    }
+
+    // 3) 默认：与 settings.toml 同目录——配置与数据统一存放
+    return plat::config_dir();
+}

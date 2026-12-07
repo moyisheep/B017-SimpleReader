@@ -1,0 +1,238 @@
+#ifndef LITEHTML_HTML_TAG_H
+#define LITEHTML_HTML_TAG_H
+
+#include "element.h"
+#include "background.h"
+#include "css_selector.h"
+#include "line_box.h"
+#include "style.h"
+#include "stylesheet.h"
+#include "table.h"
+
+namespace litehtml
+{
+
+    class html_tag : public element
+    {
+        friend class elements_iterator;
+        friend class el_table;
+        friend class table_grid;
+        friend class line_box;
+
+      public:
+        using ptr = std::shared_ptr<html_tag>;
+
+      protected:
+        string_id              m_tag = empty_id;
+        string_id              m_id  = empty_id;
+        string_vector          m_str_classes;
+        std::vector<string_id> m_classes;
+        style                  m_style;
+        // Declarations produced by presentational attributes (width/height, size, rows/cols, ...).
+        // They are kept apart from m_style so refresh_styles() can re-apply them with the same
+        // priority they had when parse_attributes() ran: after the UA rules and before author rules.
+        style                  m_attr_style;
+        size_t                 m_attr_style_position = 0;
+        string_map             m_attrs;
+        std::vector<string_id> m_pseudo_classes;
+
+        void select_all(const css_selector& selector, elements_list& res) override;
+
+      public:
+        explicit html_tag(const std::shared_ptr<document>& doc);
+        // constructor for anonymous wrapper boxes
+        explicit html_tag(const std::shared_ptr<element>& parent, const std::string& style = "display: block");
+
+        bool                          appendChild(const element::ptr& el) override;
+        bool                          removeChild(const element::ptr& el) override;
+        bool                          insertBefore(const element::ptr& el,
+                                                   const element::ptr& ref) override;
+        void                          clearRecursive() override;
+        string_id                     tag() const override;
+        string_id                     id() const override;
+        const char*                   get_tagName() const override;
+        void                          set_tagName(const char* tag) override;
+        void                          set_data(const char* data) override;
+        // 全部 HTML 属性（名字已小写，值保持原样）——供宿主 HTML 序列化/原生 DOM 绑定。
+        const string_map& attrs() const
+        {
+            return m_attrs;
+        }
+        const std::vector<string_id>& classes() const
+        {
+            return m_classes;
+        }
+        const string_vector& str_classes() const
+        {
+            return m_str_classes;
+        }
+
+        void        set_attr(const char* name, const char* val) override;
+        void        remove_attr(const char* name) override;
+        const char* get_attr(const char* name, const char* def = nullptr) const override;
+        void        apply_stylesheet(const litehtml::css& stylesheet) override;
+        void        refresh_styles(bool recursive = true) override;
+        // J5：DOM 变更 reflow 前清 CSS 累计声明（m_style），配合 m_used_styles.clear()
+        // 后按三表完整重建级联。m_attr_style（表现性属性 hint）保留：它只在
+        // parse_attributes 构建，清掉会让存量元素的 width/bgcolor/align 等失效；
+        // 重级联时经 reapply_attr_hints 在 UA 之后、author 之前回放。
+        void        clear_style()
+        {
+            m_style.clear();
+        }
+        void        reapply_attr_hints()
+        {
+            m_style.combine(m_attr_style);
+        }
+
+        bool is_white_space() const override;
+        bool is_body() const override;
+        bool is_break() const override;
+
+        bool on_mouse_over() override;
+        bool on_mouse_leave() override;
+        bool on_lbutton_down() override;
+        bool on_lbutton_up(bool is_click) override;
+        void on_click() override;
+        bool can_be_focused() const override;
+
+        std::optional<int> tab_index() const override;
+
+        bool set_pseudo_class(string_id cls, bool add) override;
+        bool set_class(const char* pclass, bool add) override;
+        bool is_replaced() const override;
+        void compute_styles(bool recursive = true) override;
+        void draw(uint_ptr hdc, pixel_t x, pixel_t y, const position* clip, const clipping* clip_chain,
+                  const std::shared_ptr<render_item>& ri) override;
+        void draw_background(uint_ptr hdc, pixel_t x, pixel_t y, const position* clip, const clipping* clip_chain,
+                             const std::shared_ptr<render_item>& ri) override;
+
+        template <class Type>
+        const Type& get_property(string_id name, bool inherited, const Type& default_value,
+                                 uint_ptr css_properties_member_offset) const;
+        bool        get_custom_property(string_id name, css_token_vector& result) const;
+
+        // Returns the value of the inherited `quotes` property for this element (initial value: auto).
+        css_quotes get_quotes() const;
+
+        elements_list& children();
+
+        int select(const css_selector::vector& selector_list, bool apply_pseudo = true) override;
+        int select(const std::string& selector) override;
+        int select(const css_selector& selector, bool apply_pseudo = true) override;
+        int select(const css_element_selector& selector, bool apply_pseudo = true) override;
+        int select_pseudoclass(const css_attribute_selector& sel);
+        int select_attribute(const css_attribute_selector& sel) const;
+
+        elements_list select_all(const std::string& selector) override;
+        elements_list select_all(const css_selector& selector) override;
+
+        element::ptr select_one(const std::string& selector) override;
+        element::ptr select_one(const css_selector& selector) override;
+
+        element::ptr find_ancestor(const css_selector& selector, bool apply_pseudo = true,
+                                   bool* is_pseudo = nullptr) override;
+        element::ptr find_adjacent_sibling(const element::ptr& el, const css_selector& selector,
+                                           bool apply_pseudo = true, bool* is_pseudo = nullptr) override;
+        element::ptr find_sibling(const element::ptr& el, const css_selector& selector, bool apply_pseudo = true,
+                                  bool* is_pseudo = nullptr) override;
+        void         get_text(std::string& text) const override;
+        void         parse_attributes() override;
+
+        void get_content_size(size& sz, pixel_t max_width) override;
+        void add_style(const style& style) override;
+
+        bool              is_nth_child(const element::ptr& el, int num, int off, bool of_type,
+                                       const css_selector::vector& selector_list) const override;
+        bool              is_nth_last_child(const element::ptr& el, int num, int off, bool of_type,
+                                            const css_selector::vector& selector_list) const override;
+        bool              is_only_child(const element::ptr& el, bool of_type) const override;
+        const background* get_background(bool own_only = false) override;
+
+        std::string dump_get_name() override;
+
+      protected:
+        void         draw_list_marker(uint_ptr hdc, const position& pos, const clipping* clip_chain,
+                                      const std::shared_ptr<render_item>& ri);
+        // Draws the background, borders and outline of one box of the element. `border_box` is in
+        // document coordinates. A box split across columns is drawn once per fragment, where the
+        // top border belongs to the first fragment and the bottom border to the last one.
+        void draw_background_box(uint_ptr hdc, const position& border_box, bool first, bool last, bool inline_box,
+                                 const position* clip, const clipping* clip_chain,
+                                 const std::shared_ptr<render_item>& ri, const margins& border_widths,
+                                 bool paint_own_borders, const position* part_box,
+                                 const position* sliced_box = nullptr);
+        void         draw_outline(uint_ptr hdc, const position& border_box, const border_radiuses& radius, bool first,
+                                  bool last, const clipping* clip_chain) const;
+        void         draw_box_shadows(uint_ptr hdc, const position& box, const border_radiuses& radius, bool inset,
+                                      const clipping* clip_chain) const;
+        std::string  get_list_marker_text(int index);
+        element::ptr get_element_before(const style& style, bool create);
+        element::ptr get_element_after(const style& style, bool create);
+
+        // Adds a presentational-hint declaration. Hints are applied after the UA rules and before the
+        // author rules, both on the first style computation and on refresh_styles().
+        void add_attr_property(string_id prop_name, const css_token_vector& tokens);
+        // String-value overload (color names, font keywords, url(...) etc.).
+        void add_attr_property(string_id prop_name, const std::string& value, document_container* container = nullptr);
+
+        void map_to_pixel_length_property(string_id prop_name, const std::string& attr_value);
+        void map_to_pixel_length_property_with_default_value(string_id prop_name, const std::string& attr_value,
+                                                             int default_value);
+        void map_to_dimension_property(string_id prop_name, const std::string& attr_value);
+        void map_to_dimension_property_ignoring_zero(string_id prop_name, const std::string& attr_value);
+
+        // Applies declarations from a rule that matched this element's ::placeholder pseudo-element.
+        virtual void apply_placeholder_style(const style& style);
+
+      private:
+        void handle_counter_properties();
+    };
+
+    /************************************************************************/
+    /*                        Inline Functions                              */
+    /************************************************************************/
+
+    inline elements_list& html_tag::children()
+    {
+        return m_children;
+    }
+
+    template <class Type>
+    const Type& html_tag::get_property(string_id name, bool inherited, const Type& default_value,
+                                       uint_ptr css_properties_member_offset) const
+    {
+        if(const property_value* value = m_style.find_property(name))
+        {
+            if(value->is<Type>())
+            {
+                return value->get<Type>();
+            }
+            if(inherited || value->is<inherit>())
+            {
+                if(auto _parent = parent())
+                {
+                    // NOLINTBEGIN(cppcoreguidelines-pro-type-reinterpret-cast)
+                    return *reinterpret_cast<const Type*>(reinterpret_cast<const byte*>(&_parent->css()) +
+                                                          css_properties_member_offset);
+                    // NOLINTEND(cppcoreguidelines-pro-type-reinterpret-cast)
+                }
+            }
+            return default_value;
+        }
+        if(inherited)
+        {
+            if(auto _parent = parent())
+            {
+                // NOLINTBEGIN(cppcoreguidelines-pro-type-reinterpret-cast)
+                return *reinterpret_cast<const Type*>(reinterpret_cast<const byte*>(&_parent->css()) +
+                                                      css_properties_member_offset);
+                // NOLINTEND(cppcoreguidelines-pro-type-reinterpret-cast)
+            }
+        }
+        return default_value;
+    }
+
+} // namespace litehtml
+
+#endif // LITEHTML_HTML_TAG_H

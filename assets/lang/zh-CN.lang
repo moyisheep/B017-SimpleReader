@@ -1,0 +1,641 @@
+# ============================================================================
+# SimpleReader 语言包 —— zh-CN（简体中文）
+# ============================================================================
+# 文件格式（行式 key|value）：
+#   - 编码 UTF-8（无 BOM），换行兼容 CRLF / LF
+#   - 每行一条：key|value，行内第一个 '|' 是分隔符，value 中可继续出现 '|'
+#   - key：英文蛇形命名（如 menu.file.open），分隔符两侧不写空格
+#   - value：原样保留（含前导/尾部空格），仅去掉行尾的 \r；value 可以为空
+#   - '#' 开头的行是注释；不含 '|' 的行被忽略
+#   - 菜单快捷键：value 中的真制表符（TAB）用于菜单文字与快捷键的右对齐，
+#     如 "打开(&O)...<TAB>Ctrl+O"
+#   - dlg.about.body 中的字面 "\r\n" 由调用点替换为真正的换行
+#
+# 加载方式：放在 exe 同目录的 lang\ 子目录，由 lang::init() 自动加载；
+#           环境变量 SIMPLEADER_LANG（以 zh 开头 -> zh-CN）可强制指定语言。
+# 注意：key 集合必须与 en-US.lang 完全一致。
+# ============================================================================
+
+# ---------- 菜单栏·主菜单（resource.rc IDR_MENU_MAIN） ----------
+menu.file|文件
+menu.file.open|打开(&O)...	Ctrl+O
+menu.file.exit|退出(&X)
+menu.file.about|关于 SimpleReader(&A)
+menu.settings|设置
+menu.settings.preferences|偏好设置(&P)...	Ctrl+,
+menu.settings.epub_fonts|加载 EPUB 自带字体
+menu.settings.scroll_animation|启用 滚动动画
+menu.settings.language|语言(&L)
+menu.settings.lang_auto|自动（跟随系统）
+menu.settings.lang_zh|简体中文
+menu.settings.lang_en|English
+menu.settings.stats|阅读统计
+menu.settings.shot|保存当前画面（截图）
+menu.settings.paged_mode|分页模式（A4 版式）
+menu.settings.global_css|加载 全局 CSS
+menu.settings.epub_css|加载 EPUB CSS
+menu.settings.custom_font|启用 自定义字体
+menu.settings.choose_font|选择字体
+menu.settings.reset_all|恢复默认
+menu.font_size|字体大小
+menu.font_size.up|+ 增大
+menu.font_size.down|- 减小
+menu.font_size.reset|o 恢复
+menu.line_height|行间距
+menu.line_height.up|+ 增大
+menu.line_height.down|- 减小
+menu.line_height.reset|o 恢复
+menu.doc_width|文档宽度
+menu.doc_width.up|+ 增大
+menu.doc_width.down|- 减小
+menu.doc_width.reset|o 恢复
+menu.doc_zoom|文档缩放倍率
+menu.doc_zoom.up|+ 增大
+menu.doc_zoom.down|- 减小
+menu.doc_zoom.reset|o 恢复
+menu.comic_rtl|漫画 右开（日漫方向）
+menu.comic_fit_width|漫画 适宽
+menu.view|显示
+menu.view.toc|目录栏
+menu.view.statusbar|状态栏
+menu.view.scrollbar|滚动条
+menu.view.menubar|菜单栏
+menu.view.frame_rate|显示 帧率
+menu.view.night_mode|夜间模式
+menu.top.file|文件(&F)
+menu.top.view|视图(&V)
+menu.top.settings|设置(&S)
+menu.top.tabs|标签(&T)
+menu.file.home|回到主页
+menu.find|查找(&F)
+menu.view.image|图片窗(&I)
+menu.view.shot|截图(&S)
+menu.autoscroll_pause|自动滚屏暂停（保留速度）
+menu.reading.layout_single|单页
+menu.reading.layout_facing|双页
+menu.reading.layout_book|书籍视图
+menu.reading.layout_comic|漫画模式
+menu.reading.vertical|竖排排版
+menu.reading.fxl_dual|FXL 双页联动
+menu.cmd.font_bigger|字号放大
+menu.cmd.font_smaller|字号缩小
+menu.cmd.font_reset|字号复位
+menu.cmd.line_up|行距加大
+menu.cmd.line_down|行距减小
+menu.cmd.line_reset|行距复位
+menu.cmd.width_up|宽度加大
+menu.cmd.width_down|宽度减小
+menu.cmd.width_reset|宽度复位
+menu.cmd.zoom_up|缩放放大
+menu.cmd.zoom_down|缩放缩小
+menu.cmd.zoom_reset|缩放复位
+menu.cmd.reload|重排
+menu.settings.globalcss|全局 CSS / 书目 CSS 开关
+menu.settings.preview|悬停 / 点击预览
+menu.settings.typography|排版参数…
+menu.tab.next|下一标签
+menu.tab.prev|上一标签
+menu.tab.close|关闭当前标签
+
+# ---------- 右键菜单（resource.rc IDR_POPUP；"选择字体"复用 menu.settings.choose_font） ----------
+popup.copy|复制
+popup.show_toc|显示目录栏
+popup.reload|刷新
+popup.background_color|背景色
+popup.background_color.default|默认
+popup.background_color.beige|米色
+
+# ---------- 对话框：字体对话框 / 关于框 / 确定取消按钮 ----------
+dlg.ok|确定
+dlg.cancel|取消
+dlg.font.caption|选择字体
+dlg.font.available|可用字体:
+dlg.font.realtime_preview|启用实时预览
+dlg.font.preview_text|Aa 正文预览 阅读字体示例 汉字排版 0123456789
+dlg.about.title|关于 SimpleReader
+dlg.prefs.title|偏好设置
+dlg.prefs.tab.typography|排版
+dlg.prefs.tab.display|显示
+dlg.prefs.tab.behavior|行为
+dlg.prefs.font_size|正文字号
+dlg.prefs.line_height|行距
+dlg.prefs.para_space|段间距（px）
+dlg.prefs.indent|首行缩进（em）
+dlg.prefs.width_mode|版心宽度
+dlg.prefs.width_mode_follow|跟随窗口
+dlg.prefs.width_mode_fixed|固定宽度
+dlg.prefs.justify|两端对齐
+dlg.prefs.override_size|正文字号覆盖（忽略书内字号）
+dlg.prefs.override_font|正文字体覆盖（忽略书内字体）
+dlg.prefs.theme|主题
+dlg.prefs.paged_mode|分页模式（A4 版式）
+dlg.prefs.page_margin|页边距（mm）
+dlg.prefs.show_toc|显示目录栏
+dlg.prefs.show_statusbar|显示状态栏
+dlg.prefs.show_scrollbar|显示滚动条
+dlg.prefs.autoscroll|自动滚屏速度（px/s，0=关）
+dlg.prefs.restore_tabs|记住并恢复上次打开的标签
+dlg.prefs.remember_last_file|记住上次打开的文件（启动自动续读）
+dlg.about.body|SimpleReader — 轻量本地图书阅读器\r\n\r\n支持格式：EPUB / MOBI / AZW3 / DjVu / TXT / HTML / XHTML\r\n渲染管线：litehtml + Direct2D / DirectWrite\r\n解码器：MOBI(PalmDOC/HUFF/CDIC)、DjVu(BZZ/ZP/JB2/IW44/MMR) 均为自研实现\r\n\r\n第三方组件：\r\n  litehtml · miniz · tinyxml2 · blake3\r\n  lunasvg · plutovg · freetype · sqlite3\r\n\r\n定位：高性能 · 打开快速 · 轻量级\r\n（F1 打开本页；Ctrl+F 查找；Ctrl+C 复制选中文本）
+
+# ---------- 对话框：打开文件对话框（Tools.cpp GetOpenFileName 的标题与过滤器标签） ----------
+dlg.open_title|打开电子书
+dlg.filter.ebook|电子书 (EPUB/MOBI/DjVu/TXT/HTML/CHM)
+dlg.filter.epub|EPUB 电子书
+dlg.filter.mobi|MOBI 电子书
+dlg.filter.djvu|DjVu 文档
+dlg.filter.chm|CHM 帮助文档
+dlg.filter.txt|纯文本
+dlg.filter.html|HTML 文档
+dlg.filter.comic|漫画（CBZ/CBR）
+dlg.filter.all|所有文件
+dlg.open|打开书籍
+dlg.filter.book|支持的格式 (*.epub;*.mobi;*.azw;*.azw3;*.prc;*.djvu;*.txt;*.html;*.htm;*.xhtml;*.md;*.chm;*.cbz;*.cbr)|*.epub;*.mobi;*.azw;*.azw3;*.prc;*.djvu;*.txt;*.html;*.htm;*.xhtml;*.md;*.chm;*.cbz;*.cbr|所有文件 (*.*)|*.*
+dlg.filter.exe|可执行文件 (*.exe)|*.exe|所有文件 (*.*)|*.*
+dlg.filter.ps1|PowerShell 脚本 (*.ps1)|*.ps1|所有文件 (*.*)|*.*
+dlg.filter.reg|注册表脚本 (*.reg)|*.reg|所有文件 (*.*)|*.*
+dlg.filter.image|图片文件 (*.png;*.jpg;*.jpeg;*.bmp;*.gif)|*.png;*.jpg;*.jpeg;*.bmp;*.gif|所有文件 (*.*)|*.*
+
+# ---------- 提示消息（MessageBox 标题/正文、状态栏一次性错误提示） ----------
+msg.error|Error
+msg.loadmenu_failed|LoadMenu 失败
+msg.file_not_found|文件不存在
+msg.open_failed|打开文件失败或文件格式不受支持
+msg.unknown_error|未知错误
+msg.lang_switched|界面语言已切换。
+
+# ---------- 状态栏（前缀式：调用点在 tr(...) 之后拼接数字/文字） ----------
+status.ready|就绪
+status.loading|正在加载...
+status.loading_other_files|正在加载其他文件，请稍候…
+status.loaded|加载完成
+status.unsupported_format|不支持的文件格式（支持 epub/mobi/azw/azw3/prc/djvu/txt）
+status.text_not_found|未找到该文本
+status.total_progress|总进度：
+status.current_progress|当前进度：
+status.reading_time|阅读时长：
+status.font_name|自定义字体：
+status.font_size|字体大小：
+status.line_height|行间距：
+status.doc_width|文档宽度：
+status.doc_zoom|文档缩放倍数：
+status.page|页：
+status.hover_char|当前指向的文字：
+status.hover_font|, 对应字体：
+status.full_fields|全部字段：
+status.frame_rate|帧率：
+
+# ---------- 查找条按钮（ViewWindow.cpp） ----------
+ui.find|查找
+
+# ---------- F2.2 全书后台搜索（ViewWindow.cpp 查找条扩展/结果浮层 + VirtualDoc.cpp worker） ----------
+search.book_mode|全书
+search.scanning|搜索中…
+search.progress|已搜 %1/%2 章，命中 %3 处
+search.no_results|未找到该文本
+search.regex_invalid|正则表达式无效，已回退普通查找
+search.truncated|（命中过多，已截断至 %1 条）
+
+# ---------- 阅读时长单位（Tools.cpp 拼接在数字之后；time.days 尾部空格为原文案原样保留） ----------
+time.days|天 
+time.hours|时
+time.minutes|分
+time.seconds|秒
+
+# ---------- 窗口标题（AppSettings.h appName 默认值；main.cpp 与 set_caption 拼接用） ----------
+app.name|Simple Reader
+status.paged_prefix|分页：第 
+status.page_unit| 页
+status.chapter_prefix|章：第 
+status.chapter_unit| 章
+theme.light|浅色
+theme.sepia|米色
+theme.dark|夜间
+theme.green|护眼
+theme.contrast|高对比
+menu.view.theme|主题
+bookmark.add|添加书签
+bookmark.jump|跳转：
+menu.bookmarks|书签
+menu.autoscroll|自动滚屏
+menu.autoscroll_faster|滚屏加速 (Ctrl+Alt+↓)
+menu.autoscroll_slower|滚屏减速 (Ctrl+Alt+↑)
+menu.layout|排版
+layout.para_space|段间距（开/关）
+layout.indent|首行缩进（开/关）
+layout.justify|两端对齐
+layout.override_size|正文字号覆盖（忽略书内字号）
+layout.override_font|正文字体覆盖（忽略书内字体）
+
+# ---------- 主页（AppBootstrap.cpp build_homepage 程序化生成） ----------
+home.title|Simple Reader
+home.subtitle|轻量本地图书阅读器
+home.section.time|总阅读时长
+home.section.guide|如何开始阅读
+home.guide.menu|菜单栏打开 - 使用顶部菜单栏：文件 → 打开，选择 EPUB 文件
+home.guide.drag|拖放打开 - 将 EPUB 文件直接拖放到此窗口即可打开
+home.guide.assoc|双击打开 - 将 EPUB 文件关联到本程序后，直接双击文件打开
+home.section.books|收藏书目
+home.hint|双击主页空白处即可打开文件
+home.section.continue|继续阅读
+home.section.recent|最近阅读
+home.section.actions|快捷入口
+home.stat.week|本周
+home.stat.streak|连续天数
+home.stat.books|书目
+home.unit.books|本
+home.action.open|打开文件
+home.action.stats|阅读统计
+home.action.prefs|偏好设置
+home.action.font|字体
+home.empty.title|还没有阅读记录
+home.empty.text|打开一本图书开始阅读，这里会显示继续阅读与最近书目。
+home.empty.cta|打开文件
+home.continue.resume|继续阅读
+
+# ---------- 阅读统计窗口（StatsPanel.cpp） ----------
+stats.title|阅读统计
+stats.refresh|刷新
+stats.sep|  ｜  
+stats.summary.loading|正在读取统计数据库…
+stats.summary.total|总阅读时长：
+stats.summary.today|今日阅读时长：
+stats.summary.streak|连续阅读天数：
+stats.summary.streak_unit| 天
+stats.summary.week_total|本周合计：
+stats.summary.daily_avg|日均：
+stats.summary.month|本月合计：
+stats.summary.books_count|累计书目：
+stats.summary.data_dir|数据目录：
+stats.summary.dir_missing|（无法定位「文档」目录）
+stats.chart.title|近 7 日每日阅读时长
+stats.chart.empty|近 7 日暂无阅读记录
+stats.chart.no_db|未找到 Time.db（暂无阅读数据）
+stats.day.today|今天
+stats.books.title|书目阅读时长排行
+stats.books.empty|（Books.db 无记录或不可读）
+stats.book.unknown|（未知书名）
+stats.tab.overview|概览
+stats.tab.books|书目
+stats.tab.calendar|日历与行为
+stats.summary.longest|最长单次：
+stats.trend.title|近 30 天阅读趋势
+stats.hour.title|24 小时时段分布
+stats.heat.title|阅读日历（近 120 天）
+stats.book.words_unit|字
+stats.book.orphan|已删除
+stats.books.line|%llu. 《%s》 %s %d%% ｜ 累计：%s ｜ 最后阅读：%s
+stats.rel.yesterday|昨天
+stats.rel.days_ago|%lld 天前
+stats.rel.date|%04d-%02d-%02d
+stats.rel.unknown|—
+stats.dur.zero|0 秒
+stats.dur.days_hours|%lld 天 %lld 小时
+stats.dur.hours_mins|%lld 小时 %02lld 分
+stats.dur.mins_secs|%lld 分 %02lld 秒
+stats.dur.secs|%lld 秒
+stats.chapter.unit.h|小时
+stats.chapter.unit.m|分
+stats.chapter.unit.s|秒
+stats.short.zero|0
+stats.short.zero_min|0 分
+stats.short.secs|%.0f 秒
+stats.short.mins|%.0f 分
+stats.short.hours1|%.1f 小时
+stats.short.hours|%.0f 小时
+# ---------- F2.4 状态栏增强（格式项前缀 + 12 类信息位名称；右键菜单/偏好设置共用） ----------
+status.format|格式：
+status.encoding|编码：
+status.item.menu|状态栏项
+status.item.page|页码
+status.item.info|提示信息
+status.item.progress|总进度
+status.item.current|章节名
+status.item.time|阅读时长
+status.item.font_name|字体名
+status.item.font_size|字号
+status.item.line_height|行距
+status.item.doc_width|文档宽
+status.item.zoom|缩放
+status.item.format|文件格式
+status.item.frame_rate|帧率
+status.item.hover_text|悬停预览
+status.item.encoding|文本编码
+dlg.prefs.statusbar_items|状态栏显示项
+
+# ---------- F2.5 导出阅读统计（StatsPanel 导出按钮 / Markdown 报告） ----------
+export.stats|导出
+export.stats.title|导出阅读统计
+export.stats.filename|阅读统计-%04d%02d%02d.md
+export.stats.ok|已导出到：%s
+export.stats.empty|暂无阅读数据，无法导出
+export.stats.fail|导出失败：无法写入所选文件
+export.stats.filter|Markdown 文件 (*.md)
+export.stats.gen|> 导出时间：%04d-%02d-%02d %02d:%02d:%02d
+export.stats.sec.overview|总览
+export.stats.col.date|日期
+export.stats.col.duration|时长
+export.stats.col.rank|#
+export.stats.col.book|书名
+export.stats.col.percent|占比
+export.stats.col.last|最后阅读
+
+# ---------- P5：CSV 阅读数据导出 ----------
+stats.export.csv|导出 CSV…
+stats.export.csv.title|导出阅读统计（CSV）
+stats.export.csv.filter|CSV 文件 (*.csv)
+stats.export.csv.ok|已导出 CSV：%s
+stats.export.csv.fail|CSV 导出失败：无法写入所选文件
+
+# ---------- P5：偏好设置-数据保存位置 ----------
+dlg.prefs.data_dir|自定义数据位置（留空=默认）
+dlg.prefs.data_dir_cur|当前数据位置
+dlg.prefs.data_dir_open|打开数据目录
+dlg.prefs.data_dir_hint|数据（记录库/字体缓存/日志）统一保存到上方目录；留空时默认与设置文件同目录（%APPDATA%\SimpleReader）。切换后旧记录文件自动复制到新目录（不覆盖已有文件）；下次启动生效
+dlg.prefs.data_dir_invalid|所选目录不可写，已沿用默认位置
+
+# ---------- N3：偏好设置-自定义背景图 ----------
+dlg.prefs.bg_image|背景图片
+dlg.prefs.bg_mode|显示模式
+dlg.prefs.bg_mode_tile|平铺
+dlg.prefs.bg_mode_stretch|拉伸
+dlg.prefs.bg_mode_center|居中
+dlg.prefs.bg_dim|压暗程度
+dlg.prefs.bg_hint|压暗用于避免背景图干扰正文阅读；留空路径则不使用背景图；夜间模式会自动再压暗一层
+dlg.prefs.math_render|公式渲染
+dlg.prefs.math_render_live|quickjs+KaTeX（实时）
+dlg.prefs.math_render_static|MathML转SVG（静态）
+dlg.prefs.math_render_native|原生元素（可选中/随字号缩放）
+
+# ---------- S-1 阶段 1：多标签标签栏 ----------
+tab.untitled|未命名
+tab.close|关闭标签(&C)
+tab.close_others|关闭其他标签(&O)
+tab.close_right|关闭右侧标签(&R)
+tab.copy_path|复制路径(&P)
+menu.ctx.copy|复制(&C)
+tab.limit_reached|标签已达上限（最多 8 个），无法再打开新书
+tab.file_missing|标签对应文件不存在，请重新打开
+tab.switch_done|标签切换：
+
+# ---------- v2：偏好设置分页 ----------
+dlg.prefs.tab.reading|排版阅读
+dlg.prefs.tab.appearance|外观与面板
+dlg.prefs.tab.data|数据与会话
+dlg.prefs.tab.keys|快捷键
+dlg.prefs.choose_family|选择字体族…
+dlg.prefs.section.type_size|字号与段落
+dlg.prefs.section.font|字体覆盖
+dlg.prefs.section.panel|面板显隐
+dlg.prefs.section.theme|主题配色
+dlg.prefs.section.background|背景图片
+dlg.prefs.section.math|数学公式
+dlg.prefs.section.content|内容加载
+dlg.prefs.enable_css|加载 EPUB 书内 CSS
+dlg.prefs.enable_js|执行 EPUB 书内脚本（JS）
+dlg.prefs.enable_global_css|加载 全局自定义 CSS
+dlg.prefs.enable_epub_fonts|加载 EPUB 包内字体
+dlg.prefs.enable_js_hint|脚本在沙箱中执行（内存/时间受限，无网络与文件访问）。默认关闭；开启后支持书内交互与动态排版。
+dlg.prefs.section.storage|存储与会话
+dlg.prefs.section.keys|快捷键自定义
+dlg.prefs.keys_hint|手势格式 Ctrl+Shift+字母/F键/方向键；留空禁用；重复手势会冲突。改动下次启动生效。
+dlg.prefs.keys_conflict|存在重复或无法识别的手势，请修正后再保存
+dlg.prefs.keys_reset|恢复默认
+dlg.prefs.keys.open|打开书籍
+dlg.prefs.keys.home|回到主页
+dlg.prefs.keys.exit|退出
+dlg.prefs.keys.find|查找
+dlg.prefs.keys.find_full|全书查找
+dlg.prefs.keys.tab_next|下一标签
+dlg.prefs.keys.tab_prev|上一标签
+dlg.prefs.keys.tab_close|关闭当前标签
+dlg.prefs.keys.menubar|菜单栏显隐
+dlg.prefs.keys.reload|刷新重排
+dlg.prefs.keys.paged|分页模式切换
+dlg.prefs.keys.font_bigger|字号增大
+dlg.prefs.keys.font_smaller|字号减小
+
+# ---------- v2：查找条 ----------
+ui.find.hint|输入关键字，回车查找
+ui.find.prev|上一个
+ui.find.next|下一个
+ui.find.close|关闭
+ui.find.empty|输入后在此列出章节命中
+ui.find.none|本章无匹配
+ui.find.count|%d / %d
+ui.find.mode_chapter|本章
+ui.find.mode_full|全书
+ui.find.scanning|扫描中 %d/%d 章 · %d 命中
+ui.find.done_full|全书 %d 章 · %d 命中
+ui.find.cancel|取消
+ui.find.full_none|全书无匹配
+menu.find_full|全书查找(&W)…
+
+# ---------- L1-b：选区 / 链接导航 ----------
+ui.link.external|外部链接不在书内打开
+ui.link.copied|已复制 %d 字
+ui.toc.djvu.page_index|本书无内置目录，以下为页面索引
+
+# ---------- v2：书签管理 ----------
+bookmark.manager|书签管理…
+bookmark.empty|暂无书签，按 F2 添加
+bookmark.jump_btn|跳转(&J)
+bookmark.delete|删除(&D)
+bookmark.deleted|已删除书签
+
+# ---------- v2：图片预览窗 ----------
+image.title|图片预览
+image.hint|滚轮缩放，拖拽移动
+image.prev|上一张
+image.next|下一张
+image.zoom_fit|适应窗口
+image.zoom_actual|实际大小
+image.empty|本章暂无图片
+image.zoom_pct|%d%%
+
+# ---------- v2：字体族对话框 ----------
+dlg.font.search|搜索字体…
+
+# ---------- A1-2：命令面板（Ctrl+K） ----------
+ui.palette.hint|输入命令名过滤，回车执行
+ui.palette.none|无匹配命令
+dlg.prefs.keys.palette|命令面板
+palette.cat.file|文件
+palette.cat.view|视图
+palette.cat.settings|设置
+palette.cat.tabs|标签
+palette.cat.layout|排版
+palette.cat.theme|主题
+palette.cat.lang|语言
+palette.cat.panel|面板
+palette.shell.open|打开书籍
+palette.shell.home|回到主页
+palette.shell.exit|退出
+palette.shell.find|查找
+palette.shell.find_full|全书查找
+palette.shell.image|图片窗
+palette.shell.shot|截图
+palette.shell.prefs|偏好设置
+palette.shell.stats|阅读统计
+palette.shell.font|选择字体
+palette.shell.tab_next|下一标签
+palette.shell.tab_prev|上一标签
+palette.shell.tab_close|关闭当前标签
+palette.cmd.font_bigger|字号增大
+palette.cmd.font_smaller|字号减小
+palette.cmd.font_reset|字号复位
+palette.cmd.line_up|行距加大
+palette.cmd.line_down|行距减小
+palette.cmd.line_reset|行距复位
+palette.cmd.width_up|宽度加大
+palette.cmd.width_down|宽度减小
+palette.cmd.width_reset|宽度复位
+palette.cmd.zoom_up|缩放放大
+palette.cmd.zoom_down|缩放缩小
+palette.cmd.zoom_reset|缩放复位
+palette.cmd.reload|重排
+palette.cmd.night|夜间模式
+palette.cmd.theme_light|白天主题
+palette.cmd.theme_sepia|棕褐主题
+palette.cmd.theme_dark|夜间主题
+palette.cmd.theme_green|豆沙绿主题
+palette.cmd.theme_contrast|高对比主题
+palette.cmd.lang_auto|语言：跟随系统
+palette.cmd.lang_zh|语言：简体中文
+palette.cmd.lang_en|语言：English
+palette.cmd.toggle_toc|目录栏
+palette.cmd.toggle_statusbar|状态栏
+palette.cmd.toggle_menubar|菜单栏
+palette.cmd.toggle_scrollbar|滚动条
+palette.cmd.layout_single|页布局：单页
+palette.cmd.layout_facing|页布局：双页
+palette.cmd.layout_book|页布局：书籍视图
+palette.cmd.layout_comic|页布局：漫画模式
+menu.reading.continuous|连续显示
+menu.reading.typeset|排版
+palette.cmd.continuous|连续显示
+menu.toc.expand_all|展开全部
+menu.toc.collapse_all|折叠全部
+menu.toc.copy_title|复制标题
+menu.toc.copy_link|复制链接
+menu.top.reading|阅读(&R)
+menu.top.tools|工具(&G)
+dlg.prefs.section.default_reading|默认阅读模式
+dlg.prefs.default_layout_mode|默认布局模式
+dlg.prefs.default_continuous|默认连续显示
+dlg.prefs.default_reading_hint|仅对新装用户或无阅读偏好记录生效，不覆盖已有选择
+about.title|关于 SimpleReader
+about.version|版本
+about.build|构建
+about.description|项目说明
+about.license|许可协议
+about.notice|第三方组件
+about.copyright|SimpleReader —— 本地阅读，自由阅读。
+# ---------- EPUB 修复批次（docs/epub-load-diagnosis-2026-12-03.md） ----------
+chapter.empty.title|本章无内容
+chapter.empty.text|该章节没有可显示的文本内容。可尝试翻到上一章/下一章，或检查书籍文件是否完整。
+chapter.js_hint|本章内容需要启用 JavaScript 才能显示。可在偏好设置中开启脚本执行。
+# ---------- HtmlWindow 展示页接线（docs/html-window-impl-2026-12-03.md） ----------
+about.links|快捷链接
+about.link.license|查看许可全文
+about.link.notice|查看第三方组件
+about.back|返回关于页
+ui.bookinfo.title|书籍特性
+ui.bookinfo.hint|以下信息由当前书籍解析器提供，仅供阅读诊断参考。
+ui.bookinfo.format|格式
+ui.bookinfo.version|版本
+ui.bookinfo.version_unknown|无
+ui.bookinfo.features|支持特性
+ui.bookinfo.no_features|当前解析器未报告已识别特性。
+ui.bookinfo.raw|解析详情
+ui.bookinfo.no_raw|无解析器原始数据。
+ui.bookinfo.footer|SimpleReader —— 本地阅读，自由阅读。
+menu.tools.bookinfo|书籍特性
+stats.tab.html|数据速览
+stats.html.no_books|暂无阅读数据。
+bookfmt.encryption|内容加密 / DRM
+bookfmt.text_layer|可提取文本层
+bookfmt.text_zones|文本坐标区（可划选）
+bookfmt.script|内嵌脚本
+bookfmt.outline|章节大纲
+bookfmt.toc_hierarchy|多级目录
+bookfmt.paged|分页阅读
+bookfmt.reflow|流式重排
+bookfmt.fixed_layout|固定版式（FXL）
+bookfmt.progressive|渐进解码
+bookfmt.cover|封面
+bookfmt.metadata|元数据
+bookfmt.css|样式表（CSS）
+bookfmt.font|内嵌字体
+bookfmt.image_only|纯图像序列
+bookfmt.compression|内容压缩
+bookfmt.encoding_detect|编码自动探测
+bookfmt.rtl|右开阅读方向
+bookfmt.gfm|GFM Markdown 方言
+
+# ---------- 硬编码清理批次：tr_or 兜底文案入表（两语对称） ----------
+assoc.close|关闭
+assoc.copied|脚本已复制到剪贴板
+assoc.copy|复制脚本
+assoc.entry|文件关联…
+assoc.exe|SimpleReader.exe 路径
+assoc.exe_pick|选择可执行文件
+assoc.not_registered|当前未检测到 .epub 的 HKCU 关联（应用仅只读查询，不会写注册表）。
+assoc.registered|当前 .epub 关联：
+assoc.save_as|另存为
+assoc.save_ps1|保存 PowerShell 脚本
+assoc.save_reg|保存 .reg 文件
+assoc.title|文件关联
+dlg.prefs.tooltip_ctrl|悬浮提示需按住 Ctrl 键（悬停时显示）
+goals.button|阅读目标…
+goals.daily|每日目标
+goals.hint|目标用于统计面板进度条与达成提示；设为 0 表示关闭该目标。
+goals.met|已达成
+goals.panel.title|阅读目标
+goals.saved|阅读目标已保存
+goals.title|阅读目标
+goals.toast.daily|恭喜达成今日阅读目标！
+goals.toast.weekly|恭喜达成本周阅读目标！
+goals.weekly|每周目标
+home.recent.empty|（暂无最近书目）
+home.stat.month|本月
+home.stat.today|今日
+msg.load_failed_body|无法打开该文件：可能是不支持的格式、文件损坏或解包器遇到错误。
+msg.load_failed_detail|详细信息：
+msg.load_failed_title|文件加载失败
+msg.open_failed_detail|无法打开书籍文件：
+shortcut.help.button|快捷键帮助…
+shortcut.help.col.action|功能
+shortcut.help.col.key|快捷键
+shortcut.help.col.source|来源
+shortcut.help.custom|自定义
+shortcut.help.default|默认
+shortcut.help.disabled|已禁用
+shortcut.help.none|无
+shortcut.help.title|快捷键帮助
+stats.chapter.col.dur|阅读时长
+stats.chapter.col.frag|会话段数
+stats.chapter.col.title|章节
+stats.chapter.empty|打开一本书后，这里按章节汇总阅读时长。
+stats.export.md|导出 Markdow
+stats.export.md.fail|Markdown 导出失败：无法写入文件
+stats.export.md.filter|Markdown 文件 (*.md)|*.md|所有文件 (*.*)|*.*
+stats.export.md.ok|Markdown 统计已导出：%s
+stats.export.md.title|导出 Markdown 统计
+stats.tab.chapters|章节时长
+theme.custom.edit|编辑自定义主题…
+theme.custom.entry|自定义主题
+theme.custom.hint|保存后立即应用并写入 settings.toml；在偏好设置「外观」中选择“自定义”模式生效。
+theme.custom.saved|自定义主题已应用
+theme.custom.title|自定义主题
+theme.mode|主题模式
+theme.mode.custom|自定义颜色
+theme.mode.manual|手动预设
+theme.mode.system|跟随系统深浅色
+goals.unit.day|天
+goals.unit.hour|小时
+goals.unit.minute|分钟
+assoc.ps1.title|SimpleReader 文件关联注册脚本（F12）
+assoc.ps1.hint|仅写入当前用户 HKCU（免管理员）；请在 PowerShell 中运行：
+assoc.ps1.done|SimpleReader 文件关联已注册
+assoc.ps1.restart|若资源管理器未立即生效，请重启资源管理器或重新登录。

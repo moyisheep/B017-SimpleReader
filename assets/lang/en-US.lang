@@ -1,0 +1,643 @@
+# ============================================================================
+# SimpleReader language pack — en-US (English)
+# ============================================================================
+# File format (line-based key|value):
+#   - Encoding: UTF-8 without BOM; both CRLF and LF line endings are accepted
+#   - One entry per line: key|value; the FIRST '|' on the line is the
+#     separator, the value may contain further '|'
+#   - key: English snake_case (e.g. menu.file.open), no spaces around '|'
+#   - value: kept verbatim (leading/trailing spaces preserved); may be empty
+#   - Lines starting with '#' are comments; lines without '|' are ignored
+#   - Menu accelerators: a real TAB inside the value separates the label from
+#     the shortcut, e.g. "&Open...<TAB>Ctrl+O"
+#   - dlg.about.body contains literal "\r\n" sequences; the call site replaces
+#     them with real line breaks
+#
+# Loaded by lang::init() from the lang\ directory next to the exe.
+# Environment variable SIMPLEADER_LANG forces a language (zh* -> zh-CN,
+# otherwise en-US). The key set must stay identical to zh-CN.lang.
+# ============================================================================
+
+# ---------- Main menu (resource.rc IDR_MENU_MAIN) ----------
+menu.file|&File
+menu.file.open|&Open...	Ctrl+O
+menu.file.exit|E&xit
+menu.file.about|&About SimpleReader
+menu.settings|&Settings
+menu.settings.preferences|&Preferences...	Ctrl+,
+menu.settings.epub_fonts|Load EPUB Embedded Fonts
+menu.settings.scroll_animation|Enable Scroll Animation
+menu.settings.language|&Language
+menu.settings.lang_auto|Automatic (System)
+menu.settings.lang_zh|简体中文
+menu.settings.lang_en|English
+menu.settings.stats|Reading Stats
+menu.settings.shot|Save Current Screen
+menu.settings.paged_mode|Paged Mode (A4 Layout)
+menu.settings.global_css|Load Global CSS
+menu.settings.epub_css|Load EPUB CSS
+menu.settings.custom_font|Enable Custom Font
+menu.settings.choose_font|Choose Font...
+menu.settings.reset_all|Reset to Defaults
+menu.font_size|Font Size
+menu.font_size.up|+ Increase
+menu.font_size.down|- Decrease
+menu.font_size.reset|o Reset
+menu.line_height|Line Height
+menu.line_height.up|+ Increase
+menu.line_height.down|- Decrease
+menu.line_height.reset|o Reset
+menu.doc_width|Document Width
+menu.doc_width.up|+ Increase
+menu.doc_width.down|- Decrease
+menu.doc_width.reset|o Reset
+menu.doc_zoom|Document Zoom
+menu.doc_zoom.up|+ Increase
+menu.doc_zoom.down|- Decrease
+menu.doc_zoom.reset|o Reset
+menu.comic_rtl|Comic Right-to-Left (Manga Direction)
+menu.comic_fit_width|Comic Fit Width
+menu.view|&View
+menu.view.toc|TOC Panel
+menu.view.statusbar|Status Bar
+menu.view.scrollbar|Scroll Bar
+menu.view.menubar|Menu Bar
+menu.view.frame_rate|Show Frame Rate
+menu.view.night_mode|Night Mode
+menu.top.file|&File
+menu.top.view|&View
+menu.top.settings|&Settings
+menu.top.tabs|&Tabs
+menu.file.home|Home
+menu.find|&Find
+menu.view.image|&Image Window
+menu.view.shot|&Screenshot
+menu.autoscroll_pause|Auto-scroll Pause (keeps speed)
+menu.reading.layout_single|Single Page
+menu.reading.layout_facing|Two Pages (Facing)
+menu.reading.layout_book|Book View
+menu.reading.layout_comic|Comic Mode
+menu.reading.vertical|Vertical Layout
+menu.reading.fxl_dual|FXL Dual-page Sync
+menu.cmd.font_bigger|Bigger Font
+menu.cmd.font_smaller|Smaller Font
+menu.cmd.font_reset|Reset Font Size
+menu.cmd.line_up|More Line Spacing
+menu.cmd.line_down|Less Line Spacing
+menu.cmd.line_reset|Reset Line Spacing
+menu.cmd.width_up|Wider Text
+menu.cmd.width_down|Narrower Text
+menu.cmd.width_reset|Reset Text Width
+menu.cmd.zoom_up|Zoom In
+menu.cmd.zoom_down|Zoom Out
+menu.cmd.zoom_reset|Reset Zoom
+menu.cmd.reload|Re-layout
+menu.settings.globalcss|Global / Book CSS Toggle
+menu.settings.preview|Hover / Click Preview
+menu.settings.typography|Typography Parameters...
+menu.tab.next|Next Tab
+menu.tab.prev|Previous Tab
+menu.tab.close|Close Current Tab
+
+# ---------- Context menu (resource.rc IDR_POPUP; "Choose Font" reuses menu.settings.choose_font) ----------
+popup.copy|Copy
+popup.show_toc|Show TOC Panel
+popup.reload|Refresh
+popup.background_color|Background Color
+popup.background_color.default|Default
+popup.background_color.beige|Beige
+
+# ---------- Dialogs: font dialog / about box / OK-Cancel buttons ----------
+dlg.ok|OK
+dlg.cancel|Cancel
+dlg.font.caption|Choose Font
+dlg.font.available|Available fonts:
+dlg.font.realtime_preview|Live Preview
+dlg.font.preview_text|Aa Body preview The quick brown fox 0123456789
+dlg.about.title|About SimpleReader
+dlg.prefs.title|Preferences
+dlg.prefs.tab.typography|Typography
+dlg.prefs.tab.display|Display
+dlg.prefs.tab.behavior|Behavior
+dlg.prefs.font_size|Font size
+dlg.prefs.line_height|Line height
+dlg.prefs.para_space|Paragraph spacing (px)
+dlg.prefs.indent|First-line indent (em)
+dlg.prefs.width_mode|Page width
+dlg.prefs.width_mode_follow|Follow window
+dlg.prefs.width_mode_fixed|Fixed width
+dlg.prefs.justify|Justify text
+dlg.prefs.override_size|Override body font size (ignore book CSS)
+dlg.prefs.override_font|Override body font family (ignore book CSS)
+dlg.prefs.theme|Theme
+dlg.prefs.paged_mode|Paged mode (A4 layout)
+dlg.prefs.page_margin|Page margin (mm)
+dlg.prefs.show_toc|Show TOC panel
+dlg.prefs.show_statusbar|Show status bar
+dlg.prefs.show_scrollbar|Show scroll bar
+dlg.prefs.autoscroll|Auto-scroll speed (px/s, 0=off)
+dlg.prefs.restore_tabs|Restore previously open tabs on startup
+dlg.prefs.remember_last_file|Remember last opened file (auto-resume at startup)
+dlg.about.body|SimpleReader — Lightweight local e-book reader\r\n\r\nFormats: EPUB / MOBI / AZW3 / DjVu / TXT / HTML / XHTML\r\nRendering: litehtml + Direct2D / DirectWrite\r\nDecoders: MOBI (PalmDOC/HUFF/CDIC), DjVu (BZZ/ZP/JB2/IW44/MMR) — all implemented in-house\r\n\r\nThird-party components:\r\n  litehtml · miniz · tinyxml2 · blake3\r\n  lunasvg · plutovg · freetype · sqlite3\r\n\r\nPositioning: High performance · Fast startup · Lightweight\r\n(F1 opens this page; Ctrl+F finds text; Ctrl+C copies the selection)
+
+# ---------- Open-file dialog (title and filter labels of GetOpenFileName in Tools.cpp) ----------
+dlg.open_title|Open E-book
+dlg.filter.ebook|E-books (EPUB/MOBI/DjVu/TXT/HTML/CHM)
+dlg.filter.epub|EPUB E-book
+dlg.filter.mobi|MOBI E-book
+dlg.filter.djvu|DjVu Document
+dlg.filter.chm|CHM Help File
+dlg.filter.txt|Plain Text
+dlg.filter.html|HTML Document
+dlg.filter.comic|Comics (CBZ/CBR)
+dlg.filter.all|All Files
+dlg.open|Open Book
+dlg.filter.book|Supported formats (*.epub;*.mobi;*.azw;*.azw3;*.prc;*.djvu;*.txt;*.html;*.htm;*.xhtml;*.md;*.chm;*.cbz;*.cbr)|*.epub;*.mobi;*.azw;*.azw3;*.prc;*.djvu;*.txt;*.html;*.htm;*.xhtml;*.md;*.chm;*.cbz;*.cbr|All Files (*.*)|*.*
+dlg.filter.exe|Executables (*.exe)|*.exe|All Files (*.*)|*.*
+dlg.filter.ps1|PowerShell Scripts (*.ps1)|*.ps1|All Files (*.*)|*.*
+dlg.filter.reg|Registry Scripts (*.reg)|*.reg|All Files (*.*)|*.*
+dlg.filter.image|Images (*.png;*.jpg;*.jpeg;*.bmp;*.gif)|*.png;*.jpg;*.jpeg;*.bmp;*.gif|All Files (*.*)|*.*
+
+# ---------- One-shot messages (MessageBox title/body, one-shot status-bar errors) ----------
+msg.error|Error
+msg.loadmenu_failed|LoadMenu failed
+msg.file_not_found|File not found
+msg.open_failed|Failed to open the file, or the format is not supported
+msg.unknown_error|Unknown error
+msg.lang_switched|Interface language switched.
+
+# ---------- Status bar (prefix style: the call site appends numbers/text after tr(...)) ----------
+status.ready|Ready
+status.loading|Loading...
+status.loading_other_files|Loading another file, please wait…
+status.loaded|Loaded
+status.unsupported_format|Unsupported file format (supported: epub/mobi/azw/azw3/prc/djvu/txt)
+status.text_not_found|Text not found
+status.total_progress|Total progress: 
+status.current_progress|Current position: 
+status.reading_time|Reading time: 
+status.font_name|Custom font: 
+status.font_size|Font size: 
+status.line_height|Line height: 
+status.doc_width|Document width: 
+status.doc_zoom|Document zoom:
+status.page|Page: 
+status.hover_char|Character under cursor: 
+status.hover_font|, font: 
+status.full_fields|All fields:
+status.frame_rate|FPS: 
+
+# ---------- Find bar button (ViewWindow.cpp) ----------
+ui.find|Find
+
+# ---------- F2.2 Whole-book background search (ViewWindow.cpp find bar/results popup + VirtualDoc.cpp worker) ----------
+search.book_mode|Whole book
+search.scanning|Searching…
+search.progress|Searched %1/%2 chapters, %3 matches
+search.no_results|Text not found
+search.regex_invalid|Invalid regex, fell back to plain search
+search.truncated|(too many hits, truncated at %1)
+
+# ---------- Reading-time units (Tools.cpp, appended after numbers; the trailing space of time.days mirrors the original) ----------
+time.days|d 
+time.hours|h
+time.minutes|m
+time.seconds|s
+
+# ---------- Window title (default appName in AppSettings.h; used by main.cpp and set_caption) ----------
+app.name|Simple Reader
+status.paged_prefix|Page: 
+status.page_unit|
+status.chapter_prefix|Chapter: 
+status.chapter_unit|
+theme.light|Light
+theme.sepia|Sepia
+theme.dark|Dark
+theme.green|Green
+theme.contrast|Contrast
+menu.view.theme|&Theme
+bookmark.add|Add Bookmark
+bookmark.jump|Go to:
+menu.bookmarks|Bookmarks
+menu.autoscroll|Auto Scroll
+menu.autoscroll_faster|Faster (Ctrl+Alt+Down)
+menu.autoscroll_slower|Slower (Ctrl+Alt+Up)
+menu.layout|Typography
+layout.para_space|Paragraph spacing (on/off)
+layout.indent|First-line indent (on/off)
+layout.justify|Justify text
+layout.override_size|Override body font size (ignore book CSS)
+layout.override_font|Override body font family (ignore book CSS)
+
+# ---------- Home page (generated by AppBootstrap.cpp build_homepage) ----------
+home.title|Simple Reader
+home.subtitle|Lightweight local e-book reader
+home.section.time|Total reading time
+home.section.guide|How to start reading
+home.guide.menu|Open from menu - Use the top menu bar: File → Open, choose an EPUB file
+home.guide.drag|Drag & drop - Drop an EPUB file onto this window to open it
+home.guide.assoc|Double-click - After associating EPUB files with this app, double-click a file
+home.section.books|Books
+home.hint|Double-click the blank area to open a file
+home.section.continue|Continue reading
+home.section.recent|Recent
+home.section.actions|Quick actions
+home.stat.week|This week
+home.stat.streak|Day streak
+home.stat.books|Books
+home.unit.books|books
+home.action.open|Open file
+home.action.stats|Statistics
+home.action.prefs|Preferences
+home.action.font|Font
+home.empty.title|No reading history yet
+home.empty.text|Open a book to start reading; your continuation and recent books will appear here.
+home.empty.cta|Open file
+home.continue.resume|Continue
+
+# ---------- Reading statistics window (StatsPanel.cpp) ----------
+stats.title|Reading Statistics
+stats.refresh|Refresh
+stats.sep| | 
+stats.summary.loading|Reading statistics database...
+stats.summary.total|Total: 
+stats.summary.today|Today: 
+stats.summary.streak|Streak: 
+stats.summary.streak_unit| days
+stats.summary.week_total|This week: 
+stats.summary.daily_avg|Daily avg:
+stats.summary.month|This month:
+stats.summary.books_count|Books: 
+stats.summary.data_dir|Data folder: 
+stats.summary.dir_missing|(cannot locate Documents folder)
+stats.chart.title|Daily reading time (last 7 days)
+stats.chart.empty|No reading in the last 7 days
+stats.chart.no_db|Time.db not found (no reading data)
+stats.day.today|Today
+stats.books.title|Books by reading time
+stats.books.empty|(Books.db has no records or is unreadable)
+stats.book.unknown|(unknown book)
+stats.tab.overview|Overview
+stats.tab.books|Books
+stats.tab.calendar|Calendar & Activity
+stats.summary.longest|Longest session:
+stats.trend.title|Reading trend (last 30 days)
+stats.hour.title|Hour-of-day distribution
+stats.heat.title|Reading calendar (last 120 days)
+stats.book.words_unit|words
+stats.book.orphan|deleted
+stats.books.line|%llu. %s %s %d%%  | total: %s  | last read: %s
+stats.rel.yesterday|yesterday
+stats.rel.days_ago|%lld days ago
+stats.rel.date|%04d-%02d-%02d
+stats.rel.unknown|—
+stats.dur.zero|0 s
+stats.dur.days_hours|%lld d %lld h
+stats.dur.hours_mins|%lld h %02lld m
+stats.dur.mins_secs|%lld m %02lld s
+stats.dur.secs|%lld s
+stats.chapter.unit.h|h
+stats.chapter.unit.m|m
+stats.chapter.unit.s|s
+stats.short.zero|0
+stats.short.zero_min|0 m
+stats.short.secs|%.0f s
+stats.short.mins|%.0f m
+stats.short.hours1|%.1f h
+stats.short.hours|%.0f h
+# ---------- F2.4 Status bar (format prefix + per-item names; context menu / preferences) ----------
+status.format|Format: 
+status.encoding|Encoding: 
+status.item.menu|Status Bar Items
+status.item.page|Page
+status.item.info|Messages
+status.item.progress|Total progress
+status.item.current|Chapter
+status.item.time|Reading time
+status.item.font_name|Font name
+status.item.font_size|Font size
+status.item.line_height|Line height
+status.item.doc_width|Doc width
+status.item.zoom|Zoom
+status.item.format|File format
+status.item.frame_rate|Frame rate
+status.item.hover_text|Hover preview
+status.item.encoding|Text encoding
+dlg.prefs.statusbar_items|Status bar items
+
+# ---------- F2.5 Export reading statistics (StatsPanel export button / Markdown report) ----------
+export.stats|Export
+export.stats.title|Export Reading Statistics
+export.stats.filename|reading-stats-%04d%02d%02d.md
+export.stats.ok|Exported to: %s
+export.stats.empty|No reading data to export yet
+export.stats.fail|Export failed: cannot write the selected file
+export.stats.filter|Markdown files (*.md)
+export.stats.gen|> Exported at: %04d-%02d-%02d %02d:%02d:%02d
+export.stats.sec.overview|Overview
+export.stats.col.date|Date
+export.stats.col.duration|Time
+export.stats.col.rank|#
+export.stats.col.book|Book
+export.stats.col.percent|Share
+export.stats.col.last|Last read
+
+# ---------- P5: CSV reading-data export ----------
+stats.export.csv|Export CSV…
+stats.export.csv.title|Export Reading Statistics (CSV)
+stats.export.csv.filter|CSV files (*.csv)
+stats.export.csv.ok|CSV exported to: %s
+stats.export.csv.fail|CSV export failed: cannot write the selected file
+
+# ---------- P5: Preferences - data folder ----------
+dlg.prefs.data_dir|Custom data folder (empty = default)
+dlg.prefs.data_dir_cur|Current data folder
+dlg.prefs.data_dir_open|Open data folder
+dlg.prefs.data_dir_hint|Data (record databases/font cache/logs) is saved under the folder above; when empty it defaults to the settings folder (%APPDATA%\SimpleReader on Windows). Old record files are copied to the new folder automatically (existing files are not overwritten); takes effect after restart
+dlg.prefs.data_dir_invalid|Selected folder is not writable; default location kept
+
+# ---------- N3: Preferences - custom background image ----------
+dlg.prefs.bg_image|Background image
+dlg.prefs.bg_mode|Display mode
+dlg.prefs.bg_mode_tile|Tile
+dlg.prefs.bg_mode_stretch|Stretch
+dlg.prefs.bg_mode_center|Center
+dlg.prefs.bg_dim|Dim level
+dlg.prefs.bg_hint|Dim the image so text stays readable; leave the path empty for no background image; night mode darkens it further
+dlg.prefs.math_render|Math rendering
+dlg.prefs.math_render_live|quickjs + KaTeX (live)
+dlg.prefs.math_render_static|MathML to SVG (static)
+dlg.prefs.math_render_native|Native elements (selectable, font-scaled)
+
+# ---------- S-1 stage 1: multi-tab tab bar ----------
+tab.untitled|Untitled
+tab.close|&Close Tab
+tab.close_others|Close &Other Tabs
+tab.close_right|Close Tabs to the &Right
+tab.copy_path|&Copy Path
+menu.ctx.copy|&Copy
+tab.limit_reached|Tab limit reached (max 8); cannot open another book
+
+# ---------- v2: preferences pages ----------
+dlg.prefs.tab.reading|Reading
+dlg.prefs.tab.appearance|Appearance & Panels
+dlg.prefs.tab.data|Data & Session
+dlg.prefs.tab.keys|Shortcuts
+dlg.prefs.choose_family|Choose font family…
+dlg.prefs.section.type_size|Type & Paragraph
+dlg.prefs.section.font|Font Override
+dlg.prefs.section.panel|Panel Visibility
+dlg.prefs.section.theme|Theme
+dlg.prefs.section.background|Background Image
+dlg.prefs.section.math|Math
+dlg.prefs.section.content|Content Loading
+dlg.prefs.enable_css|Load EPUB book CSS
+dlg.prefs.enable_js|Run EPUB book scripts (JS)
+dlg.prefs.enable_global_css|Load global custom CSS
+dlg.prefs.enable_epub_fonts|Load EPUB embedded fonts
+dlg.prefs.enable_js_hint|Scripts run in a sandbox (memory/time limited, no network or file access). Off by default; enable for in-book interaction and dynamic layout.
+dlg.prefs.section.storage|Storage & Session
+dlg.prefs.section.keys|Shortcut Keys
+dlg.prefs.keys_hint|Format: Ctrl+Shift+letter/function key/arrow; leave empty to disable; duplicates conflict. Changes apply after restart.
+dlg.prefs.keys_conflict|Duplicate or unrecognized gesture; fix before saving
+dlg.prefs.keys_reset|Reset to defaults
+dlg.prefs.keys.open|Open book
+dlg.prefs.keys.home|Home page
+dlg.prefs.keys.exit|Exit
+dlg.prefs.keys.find|Find
+dlg.prefs.keys.find_full|Search whole book
+dlg.prefs.keys.tab_next|Next tab
+dlg.prefs.keys.tab_prev|Previous tab
+dlg.prefs.keys.tab_close|Close current tab
+dlg.prefs.keys.menubar|Toggle menu bar
+dlg.prefs.keys.reload|Relayout
+dlg.prefs.keys.paged|Toggle paged mode
+dlg.prefs.keys.font_bigger|Increase font size
+dlg.prefs.keys.font_smaller|Decrease font size
+
+# ---------- v2: find bar ----------
+ui.find.hint|Type a keyword, press Enter
+ui.find.prev|Previous
+ui.find.next|Next
+ui.find.close|Close
+ui.find.empty|Type to list matches in this chapter
+ui.find.none|No match in this chapter
+ui.find.count|%d / %d
+ui.find.mode_chapter|Chapter
+ui.find.mode_full|Whole book
+ui.find.scanning|Scanning %d/%d chapters · %d hits
+ui.find.done_full|%d chapters · %d hits
+ui.find.cancel|Cancel
+ui.find.full_none|No match in book
+menu.find_full|Search whole book(&W)…
+
+# ---------- L1-b: selection / link navigation ----------
+ui.link.external|External link (not opened in reader)
+ui.link.copied|Copied %d characters
+ui.toc.djvu.page_index|No embedded outline; items below are a page index
+
+# ---------- v2: bookmark manager ----------
+bookmark.manager|Bookmark Manager…
+bookmark.empty|No bookmarks yet; press F2 to add one
+bookmark.jump_btn|&Jump
+bookmark.delete|&Delete
+bookmark.deleted|Bookmark deleted
+
+# ---------- v2: image preview dialog ----------
+image.title|Image Preview
+image.hint|Scroll to zoom, drag to move
+image.prev|Previous
+image.next|Next
+image.zoom_fit|Fit window
+image.zoom_actual|Actual size
+image.empty|No image in this chapter
+image.zoom_pct|%d%%
+
+# ---------- v2: font family dialog ----------
+dlg.font.search|Search fonts…
+
+# ---------- A1-2: command palette (Ctrl+K) ----------
+ui.palette.hint|Type a command to filter, Enter to run
+ui.palette.none|No matching commands
+dlg.prefs.keys.palette|Command palette
+palette.cat.file|File
+palette.cat.view|View
+palette.cat.settings|Settings
+palette.cat.tabs|Tabs
+palette.cat.layout|Layout
+palette.cat.theme|Theme
+palette.cat.lang|Language
+palette.cat.panel|Panels
+palette.shell.open|Open Book
+palette.shell.home|Go Home
+palette.shell.exit|Exit
+palette.shell.find|Find
+palette.shell.find_full|Full-Book Search
+palette.shell.image|Image Viewer
+palette.shell.shot|Screenshot
+palette.shell.prefs|Preferences
+palette.shell.stats|Reading Stats
+palette.shell.font|Choose Font
+palette.shell.tab_next|Next Tab
+palette.shell.tab_prev|Previous Tab
+palette.shell.tab_close|Close Tab
+palette.cmd.font_bigger|Increase Font Size
+palette.cmd.font_smaller|Decrease Font Size
+palette.cmd.font_reset|Reset Font Size
+palette.cmd.line_up|Increase Line Height
+palette.cmd.line_down|Decrease Line Height
+palette.cmd.line_reset|Reset Line Height
+palette.cmd.width_up|Increase Width
+palette.cmd.width_down|Decrease Width
+palette.cmd.width_reset|Reset Width
+palette.cmd.zoom_up|Zoom In
+palette.cmd.zoom_down|Zoom Out
+palette.cmd.zoom_reset|Reset Zoom
+palette.cmd.reload|Relayout
+palette.cmd.night|Night Mode
+palette.cmd.theme_light|Light Theme
+palette.cmd.theme_sepia|Sepia Theme
+palette.cmd.theme_dark|Dark Theme
+palette.cmd.theme_green|Green Theme
+palette.cmd.theme_contrast|High Contrast
+palette.cmd.lang_auto|Language: Auto
+palette.cmd.lang_zh|Language: Chinese
+palette.cmd.lang_en|Language: English
+palette.cmd.toggle_toc|Toggle TOC Panel
+palette.cmd.toggle_statusbar|Toggle Status Bar
+palette.cmd.toggle_menubar|Toggle Menu Bar
+palette.cmd.toggle_scrollbar|Toggle Scroll Bar
+palette.cmd.layout_single|Page Layout: Single
+palette.cmd.layout_facing|Page Layout: Facing
+palette.cmd.layout_book|Page Layout: Book View
+palette.cmd.layout_comic|Page Layout: Comic
+tab.file_missing|The file for this tab no longer exists; please reopen it
+tab.switch_done|Tab switch: 
+menu.reading.continuous|Continuous
+menu.reading.typeset|Typography
+palette.cmd.continuous|Continuous
+menu.toc.expand_all|Expand All
+menu.toc.collapse_all|Collapse All
+menu.toc.copy_title|Copy Title
+menu.toc.copy_link|Copy Link
+menu.top.reading|&Reading
+menu.top.tools|&Tools
+dlg.prefs.section.default_reading|Default Reading Mode
+dlg.prefs.default_layout_mode|Default Layout Mode
+dlg.prefs.default_continuous|Default Continuous Display
+dlg.prefs.default_reading_hint|Applies only to new installs or when no reading preference exists; existing choices are preserved
+about.title|About SimpleReader
+about.version|Version
+about.build|Build
+about.description|About
+about.license|License
+about.notice|Third-party components
+about.copyright|SimpleReader - read locally, read freely.
+# ---------- EPUB fix batch (docs/epub-load-diagnosis-2026-12-03.md) ----------
+chapter.empty.title|This chapter has no content
+chapter.empty.text|There is no displayable text in this chapter. Try the previous or next chapter, or check whether the book file is complete.
+chapter.js_hint|This chapter needs JavaScript to display. Enable script execution in Preferences.
+# ---------- HtmlWindow display pages wiring (docs/html-window-impl-2026-12-03.md) ----------
+about.links|Quick Links
+about.link.license|View full license
+about.link.notice|View third-party components
+about.back|Back to About
+ui.bookinfo.title|Book Information
+ui.bookinfo.hint|Format details provided by the current book parser, for reading diagnostics only.
+ui.bookinfo.format|Format
+ui.bookinfo.version|Version
+ui.bookinfo.version_unknown|none
+ui.bookinfo.features|Supported Features
+ui.bookinfo.no_features|No recognized features reported by this parser.
+ui.bookinfo.raw|Parser Details
+ui.bookinfo.no_raw|No raw parser data available.
+ui.bookinfo.footer|SimpleReader - read locally, read freely.
+menu.tools.bookinfo|Book Information
+stats.tab.html|Quick View
+stats.html.no_books|No reading data yet.
+bookfmt.encryption|Encryption / DRM
+bookfmt.text_layer|Extractable text layer
+bookfmt.text_zones|Text zones (selectable)
+bookfmt.script|Embedded scripts
+bookfmt.outline|Chapter outline
+bookfmt.toc_hierarchy|Hierarchical TOC
+bookfmt.paged|Paged layout
+bookfmt.reflow|Reflowable layout
+bookfmt.fixed_layout|Fixed layout (FXL)
+bookfmt.progressive|Progressive decoding
+bookfmt.cover|Cover image
+bookfmt.metadata|Metadata
+bookfmt.css|Cascading stylesheets
+bookfmt.font|Embedded fonts
+bookfmt.image_only|Image-only pages
+bookfmt.compression|Compression
+bookfmt.encoding_detect|Encoding detection
+bookfmt.rtl|Right-to-left reading
+bookfmt.gfm|GFM Markdown dialect
+
+# ---------- 硬编码清理批次：tr_or 兜底文案入表（两语对称） ----------
+assoc.close|Close
+assoc.copied|Script copied to clipboard
+assoc.copy|Copy Script
+assoc.entry|File Association…
+assoc.exe|SimpleReader.exe path
+assoc.exe_pick|Choose executable
+assoc.not_registered|No HKCU association for .epub was found (the app only reads the registry).
+assoc.registered|Current .epub association: 
+assoc.save_as|Save As
+assoc.save_ps1|Save PowerShell Script
+assoc.save_reg|Save .reg File
+assoc.title|File Association
+dlg.prefs.tooltip_ctrl|Hold Ctrl to show hover tooltips
+goals.button|Reading Goals…
+goals.daily|Daily goal
+goals.hint|Goals drive the progress bars and completion toasts in Stats; set 0 to disable a goal.
+goals.met|Achieved
+goals.panel.title|Reading Goals
+goals.saved|Reading goals saved
+goals.title|Reading Goals
+goals.toast.daily|Daily reading goal achieved!
+goals.toast.weekly|Weekly reading goal achieved!
+goals.weekly|Weekly goal
+home.recent.empty|(No recent books)
+home.stat.month|This Month
+home.stat.today|Today
+msg.load_failed_body|Cannot open this file: unsupported format, corrupted file, or a decoder error.
+msg.load_failed_detail|Details:
+msg.load_failed_title|Failed to Load File
+msg.open_failed_detail|Cannot open book file: 
+shortcut.help.button|Keyboard Shortcuts…
+shortcut.help.col.action|Action
+shortcut.help.col.key|Shortcut
+shortcut.help.col.source|Source
+shortcut.help.custom|Custom
+shortcut.help.default|Default
+shortcut.help.disabled|Disabled
+shortcut.help.none|None
+shortcut.help.title|Keyboard Shortcuts
+stats.chapter.col.dur|Reading time
+stats.chapter.col.frag|Sessions
+stats.chapter.col.title|Chapter
+stats.chapter.empty|Open a book to see per-chapter reading time here.
+stats.export.md|Export Markdown
+stats.export.md.fail|Markdown export failed: cannot write file
+stats.export.md.filter|Markdown Files (*.md)|*.md|All Files (*.*)|*.*
+stats.export.md.ok|Markdown stats exported: %s
+stats.export.md.title|Export Markdown Stats
+stats.tab.chapters|Chapter Time
+theme.custom.edit|Edit Custom Theme…
+theme.custom.entry|Custom Theme
+theme.custom.hint|Applies immediately and saves to settings.toml; pick "Custom" under Appearance in Preferences to activate.
+theme.custom.saved|Custom theme applied
+theme.custom.title|Custom Theme
+theme.mode|Theme mode
+theme.mode.custom|Custom colors
+theme.mode.manual|Manual preset
+theme.mode.system|Follow system light/dark
+goals.unit.day|d
+goals.unit.hour|h
+goals.unit.minute|min
+assoc.ps1.title|SimpleReader file association script (F12)
+assoc.ps1.hint|Writes HKCU only (no admin required); run it in PowerShell:
+assoc.ps1.done|SimpleReader file associations registered
+assoc.ps1.restart|If Explorer does not refresh immediately, restart Explorer or sign in again.

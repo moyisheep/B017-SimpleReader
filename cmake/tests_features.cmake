@@ -1,0 +1,146 @@
+# tests_features.cmake —— 外围功能域测试注册（主题/统计/目标/MRU/目录增强等）。
+# 由 tests.cmake include；本文件由功能批 E2 独占，阅读体验批 E1 用 tests_host.cmake。
+# 语言包完整性守护（两语键集对称 / 本批次新增 key 齐全 / 无重复 key）。
+# python 缺失时跳过注册，不影响 C++ 测试目标。
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME lang_keys
+             COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/src/Tests/check_lang_keys.py)
+endif()
+
+# 约定：每个新中性模块配一个独立 test_* 可执行目标，直接编译对应 .cpp，
+# 不依赖 wx / 主壳；需要 sqlite 的模块链接 recorder + ${SR_SQLITE_TARGET}。
+
+# HtmlPanel 无头核心 + 关于页回归（litehtml → Skia → RGBA/PNG，零 wx）。
+# 仅编入无头核心（HtmlPanel.cpp），wxPanel 外壳 HtmlPanelWx.cpp 只在 app_wx 源集。
+add_executable(test_html_panel
+    src/Tests/test_html_panel.cpp
+    src/App/HtmlPanel.cpp
+    src/App/AboutPage.cpp
+    src/Core/Lang.cpp
+    src/Render/SkiaBackend.cpp
+    src/Render/SkiaMetrics.cpp
+)
+target_include_directories(test_html_panel PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/App
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Render
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Book
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Engine
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Core
+    ${STB_INCLUDE_DIR}
+)
+target_compile_definitions(test_html_panel PRIVATE SR_RENDER_BACKEND_SKIA=1)
+target_link_libraries(test_html_panel PRIVATE core unofficial::skia::skia platform)
+target_compile_features(test_html_panel PRIVATE cxx_std_17)
+add_test(NAME html_panel COMMAND test_html_panel)
+
+# §5.6：分页 pg_* 视口 zoom 感知数学面（纯内存，无 wx）。
+add_executable(test_pg_math
+    src/Tests/test_pg_math.cpp
+)
+target_include_directories(test_pg_math PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/App
+)
+target_compile_features(test_pg_math PRIVATE cxx_std_17)
+add_test(NAME pg_math COMMAND test_pg_math)
+
+# F13：统计 Markdown 导出回归（与 CSV 共用 stats_csv::Report 数据面）。
+add_executable(test_stats_markdown
+    src/Tests/test_stats_markdown.cpp
+    src/Book/StatsMarkdown.cpp
+    src/Book/StatsCsv.cpp
+)
+target_include_directories(test_stats_markdown PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Book
+)
+target_compile_features(test_stats_markdown PRIVATE cxx_std_17)
+add_test(NAME stats_markdown COMMAND test_stats_markdown)
+
+# F14：每日/每周阅读目标模型（纯内存，无 wx/sqlite）。
+add_executable(test_reading_goals
+    src/Tests/test_reading_goals.cpp
+    src/App/ReadingGoals.cpp
+)
+target_include_directories(test_reading_goals PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/App
+)
+target_compile_features(test_reading_goals PRIVATE cxx_std_17)
+add_test(NAME reading_goals COMMAND test_reading_goals)
+
+# F14：章节时长聚合（纯聚合 + 只读 sqlite 容错；链接 recorder 取 sqlite 头/库）。
+add_executable(test_chapter_stats
+    src/Tests/test_chapter_stats.cpp
+    src/Book/ChapterStats.cpp
+)
+target_include_directories(test_chapter_stats PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Book
+)
+target_link_libraries(test_chapter_stats PRIVATE recorder ${SR_SQLITE_TARGET})
+target_compile_features(test_chapter_stats PRIVATE cxx_std_17)
+add_test(NAME chapter_stats COMMAND test_chapter_stats)
+
+# F7：自定义主题 hex 解析/token 派生（纯内存）。
+add_executable(test_custom_theme
+    src/Tests/test_custom_theme.cpp
+    src/Core/CustomTheme.cpp
+)
+target_include_directories(test_custom_theme PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Core
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/App
+)
+target_compile_features(test_custom_theme PRIVATE cxx_std_17)
+add_test(NAME custom_theme COMMAND test_custom_theme)
+
+# F7：系统深浅色只读探测冒烟（Windows 注册表只读；非 Windows Unknown）。
+add_executable(test_system_appearance
+    src/Tests/test_system_appearance.cpp
+    src/Core/SystemAppearance.cpp
+)
+target_include_directories(test_system_appearance PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Core
+)
+target_compile_features(test_system_appearance PRIVATE cxx_std_17)
+
+# 方案 C 阶段 0：连续滚动高度索引（纯算法）
+add_executable(test_scroll_metrics src/Tests/test_scroll_metrics.cpp)
+target_link_libraries(test_scroll_metrics PRIVATE core platform)
+target_compile_features(test_scroll_metrics PRIVATE cxx_std_17)
+add_test(NAME scroll_metrics COMMAND test_scroll_metrics)
+add_test(NAME system_appearance COMMAND test_system_appearance)
+
+# F15：快捷键帮助汇总（默认/覆盖/禁用）。
+add_executable(test_shortcut_help
+    src/Tests/test_shortcut_help.cpp
+    src/App/ShortcutHelp.cpp
+)
+target_include_directories(test_shortcut_help PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/App
+)
+target_compile_features(test_shortcut_help PRIVATE cxx_std_17)
+add_test(NAME shortcut_help COMMAND test_shortcut_help)
+
+# F12：MRU 列表规则。
+add_executable(test_mru_store
+    src/Tests/test_mru_store.cpp
+    src/App/MruStore.cpp
+)
+target_include_directories(test_mru_store PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/App
+)
+target_compile_features(test_mru_store PRIVATE cxx_std_17)
+add_test(NAME mru_store COMMAND test_mru_store)
+
+# F12：文件关联脚本生成（只读查询 + HKCU 脚本内容）。
+add_executable(test_file_assoc
+    src/Tests/test_file_assoc.cpp
+    src/App/FileAssoc.cpp
+    src/Core/Lang.cpp   # 生成脚本内说明文字走 lang（assoc.ps1.*）
+)
+target_include_directories(test_file_assoc PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/App
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Core
+)
+target_compile_features(test_file_assoc PRIVATE cxx_std_17)
+# Lang.cpp 依赖 platform 的环境/路径探测。
+target_link_libraries(test_file_assoc PRIVATE platform)
+add_test(NAME file_assoc COMMAND test_file_assoc)
